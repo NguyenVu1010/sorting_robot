@@ -1,0 +1,8 @@
+string product_type          # Type of product to spawn
+string color                 # Product color
+string shape                 # Product shape
+float64 size                 # Product size
+---
+bool success
+string message
+string product_id            # Assigned ID of spawned product

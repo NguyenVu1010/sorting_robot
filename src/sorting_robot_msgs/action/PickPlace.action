@@ -1,0 +1,15 @@
+# Goal
+string product_id
+geometry_msgs/Pose pick_pose
+geometry_msgs/Pose place_pose
+string bin_id
+---
+# Result
+bool success
+string message
+float64 total_time
+---
+# Feedback
+string phase                 # Current phase
+float64 progress             # 0.0 to 1.0
+string status_message

@@ -1,0 +1,12 @@
+# Goal
+string pose_name             # Named pose (e.g., "home", "pick_ready")
+float64 velocity_scaling     # 0.0 to 1.0
+---
+# Result
+bool success
+string message
+float64 total_time
+---
+# Feedback
+float64 progress             # 0.0 to 1.0
+string status_message

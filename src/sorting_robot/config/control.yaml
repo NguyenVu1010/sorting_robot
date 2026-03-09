@@ -1,0 +1,60 @@
+velocity_kinematics_node:
+  ros__parameters:
+    robot_description_topic: "/robot_description"
+    base_link: "base_link"
+    tip_link: "link_5"
+    joint_names:
+      - "joint_1"
+      - "joint_2"
+      - "joint_3"
+      - "joint_4"
+      - "joint_5"
+    damping_factor: 0.01
+    max_linear_velocity: 0.5
+    max_angular_velocity: 1.0
+    publish_rate: 100.0
+    joint_velocity_limits: [10.0, 10.0, 10.0, 10.0, 10.0]
+
+sorting_logic_node:
+  ros__parameters:
+    home_pose_name: "home"
+    pick_ready_pose_name: "pick_ready"
+    classification_timeout: 5.0
+    pick_place_timeout: 30.0
+    return_timeout: 15.0
+    idle_check_rate: 2.0
+
+pick_place_executor:
+  ros__parameters:
+    planning_group: "sorting_arm"
+    gripper_group: "sorting_gripper"
+    tip_link: "link_5"
+    approach_distance: 0.05
+    retreat_distance: 0.05
+    velocity_scaling: 0.3
+    acceleration_scaling: 0.3
+    planning_time: 5.0
+    max_retries: 3
+
+gripper_controller_node:
+  ros__parameters:
+    gripper_joints:
+      - "joint_gripper1"
+      - "joint_gripper2"
+    open_positions: [-0.02, 0.02]
+    closed_positions: [0.0, 0.0]
+    grasp_positions: [-0.005, 0.005]
+    command_topic: "/gripper_controller/commands"
+    state_topic: "/joint_states"
+    position_tolerance: 0.002
+    action_timeout: 5.0
+
+attached_object_manager:
+  ros__parameters:
+    planning_scene_topic: "/planning_scene"
+    attach_link: "link_5"
+    touch_links:
+      - "link_5"
+      - "gripper1"
+      - "gripper2"
+    default_object_size: [0.03, 0.03, 0.03]

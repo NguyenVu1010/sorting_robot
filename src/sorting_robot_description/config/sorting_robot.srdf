@@ -1,0 +1,73 @@
+<?xml version="1.0" ?>
+<robot name="sorting_robot">
+    <!-- Planning groups -->
+    <group name="sorting_arm">
+        <chain base_link="base_link" tip_link="link_5"/>
+    </group>
+    <group name="sorting_gripper">
+        <joint name="joint_gripper1"/>
+        <joint name="joint_gripper2"/>
+    </group>
+
+    <!-- Group states (named poses) -->
+    <group_state name="home" group="sorting_arm">
+        <joint name="joint_1" value="0.0"/>
+        <joint name="joint_2" value="0.0"/>
+        <joint name="joint_3" value="0.0"/>
+        <joint name="joint_4" value="0.0"/>
+        <joint name="joint_5" value="0.0"/>
+    </group_state>
+    <group_state name="pick_ready" group="sorting_arm">
+        <joint name="joint_1" value="0.1"/>
+        <joint name="joint_2" value="0.0"/>
+        <joint name="joint_3" value="1.0"/>
+        <joint name="joint_4" value="-0.5"/>
+        <joint name="joint_5" value="0.0"/>
+    </group_state>
+    <group_state name="bin_a" group="sorting_arm">
+        <joint name="joint_1" value="0.0"/>
+        <joint name="joint_2" value="1.5708"/>
+        <joint name="joint_3" value="1.0"/>
+        <joint name="joint_4" value="-0.5"/>
+        <joint name="joint_5" value="0.0"/>
+    </group_state>
+    <group_state name="bin_b" group="sorting_arm">
+        <joint name="joint_1" value="0.0"/>
+        <joint name="joint_2" value="-1.5708"/>
+        <joint name="joint_3" value="1.0"/>
+        <joint name="joint_4" value="-0.5"/>
+        <joint name="joint_5" value="0.0"/>
+    </group_state>
+    <group_state name="open" group="sorting_gripper">
+        <joint name="joint_gripper1" value="-0.02"/>
+        <joint name="joint_gripper2" value="0.02"/>
+    </group_state>
+    <group_state name="closed" group="sorting_gripper">
+        <joint name="joint_gripper1" value="0.0"/>
+        <joint name="joint_gripper2" value="0.0"/>
+    </group_state>
+
+    <!-- End effector -->
+    <end_effector name="sorting_gripper_ee" parent_link="link_5" group="sorting_gripper" parent_group="sorting_arm"/>
+
+    <!-- Disable collisions between adjacent links -->
+    <disable_collisions link1="base_link" link2="link_1" reason="Adjacent"/>
+    <disable_collisions link1="link_1" link2="link_2" reason="Adjacent"/>
+    <disable_collisions link1="link_2" link2="link_3" reason="Adjacent"/>
+    <disable_collisions link1="link_3" link2="link_4" reason="Adjacent"/>
+    <disable_collisions link1="link_4" link2="link_5" reason="Adjacent"/>
+    <disable_collisions link1="link_5" link2="gripper1" reason="Adjacent"/>
+    <disable_collisions link1="link_5" link2="gripper2" reason="Adjacent"/>
+    <disable_collisions link1="gripper1" link2="gripper2" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="link_2" reason="Never"/>
+    <disable_collisions link1="base_link" link2="laser_link" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="banh_phu_1" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="banh_trai" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="banh_phai" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="link_sr_11" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="link_sr_12" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="link_sr_13" reason="Adjacent"/>
+    <disable_collisions link1="base_link" link2="link_sr_14" reason="Adjacent"/>
+    <disable_collisions link1="link_4" link2="gripper1" reason="Never"/>
+    <disable_collisions link1="link_4" link2="gripper2" reason="Never"/>
+</robot>
