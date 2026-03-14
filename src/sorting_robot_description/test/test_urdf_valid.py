@@ -51,9 +51,8 @@ def test_urdf_contains_expected_joints(urdf_xml):
     joint_names = {joint.attrib['name'] for joint in root.findall('joint')}
 
     expected_joints = [
-        'joint_1', 'joint_2', 'joint_3', 'joint_4', 'joint_5',
-        'joint_gripper1', 'joint_gripper2',
-        'world_to_base_link_joint', 'laser_joint',
+        'joint_0', 'joint_1', 'joint_2', 'joint_3',
+        'joint_suction',
     ]
 
     for joint_name in expected_joints:
@@ -69,10 +68,9 @@ def test_urdf_contains_expected_links(urdf_xml):
     link_names = {link.attrib['name'] for link in root.findall('link')}
 
     expected_links = [
-        'world', 'base_link',
-        'link_1', 'link_2', 'link_3', 'link_4', 'link_5',
-        'gripper1', 'gripper2',
-        'laser_link',
+        'world',
+        'link_2', 'link_3', 'link_4', 'link_5',
+        'suction_cup',
     ]
 
     for link_name in expected_links:
@@ -89,24 +87,11 @@ def test_joint_types(urdf_xml):
         j.attrib['name']: j for j in root.findall('joint')
     }
 
-    # joint_1 is prismatic
-    assert joint_map['joint_1'].attrib['type'] == 'prismatic', (
-        f'Joint "joint_1" should be prismatic, '
-        f'got "{joint_map["joint_1"].attrib["type"]}"'
-    )
-
-    # joint_2..5 are revolute
-    for i in range(2, 6):
+    # joint_0..3 are revolute
+    for i in range(0, 4):
         name = f'joint_{i}'
         assert joint_map[name].attrib['type'] == 'revolute', (
             f'Joint "{name}" should be revolute, '
-            f'got "{joint_map[name].attrib["type"]}"'
-        )
-
-    # gripper joints are prismatic
-    for name in ['joint_gripper1', 'joint_gripper2']:
-        assert joint_map[name].attrib['type'] == 'prismatic', (
-            f'Joint "{name}" should be prismatic, '
             f'got "{joint_map[name].attrib["type"]}"'
         )
 
@@ -116,8 +101,7 @@ def test_joints_have_limits(urdf_xml):
     root = ET.fromstring(urdf_xml)
 
     limited_joints = [
-        'joint_1', 'joint_2', 'joint_3', 'joint_4', 'joint_5',
-        'joint_gripper1', 'joint_gripper2',
+        'joint_0', 'joint_1', 'joint_2', 'joint_3',
     ]
 
     for joint_elem in root.findall('joint'):
@@ -138,9 +122,8 @@ def test_links_have_visual_and_collision(urdf_xml):
     root = ET.fromstring(urdf_xml)
 
     physical_links = [
-        'base_link',
-        'link_1', 'link_2', 'link_3', 'link_4', 'link_5',
-        'gripper1', 'gripper2',
+        'link_2', 'link_3', 'link_4', 'link_5',
+        'suction_cup',
     ]
 
     for link_elem in root.findall('link'):

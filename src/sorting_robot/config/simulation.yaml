@@ -2,48 +2,51 @@ conveyor_simulation_node:
   ros__parameters:
     conveyor_frame: "conveyor_frame"
     parent_frame: "world"
-    conveyor_position: [0.5, 0.0, 0.4]
+    conveyor_position: [0.28, 0.0, 0.10]
     conveyor_orientation: [0.0, 0.0, 0.0, 1.0]
-    belt_length: 1.0
-    belt_width: 0.3
+    belt_length: 0.6
+    belt_width: 0.15
     belt_height: 0.02
-    default_speed: 0.05
-    max_speed: 0.2
+    default_speed: 0.01
+    max_speed: 0.05
     publish_rate: 30.0
 
 product_manager_node:
   ros__parameters:
-    spawn_interval: 5.0
-    auto_spawn: false
-    max_products_on_conveyor: 3
-    pick_zone_x_min: 0.3
-    pick_zone_x_max: 0.5
+    spawn_interval: 10.0
+    auto_spawn: true
+    max_products_on_conveyor: 1
+    conveyor_x: 0.28
+    spawn_y: -0.25
+    fall_off_y: 0.25
+    pick_zone_y_min: -0.05
+    pick_zone_y_max: 0.05
     pick_zone_tolerance: 0.05
-    product_z_offset: 0.02
+    product_z_offset: 0.03
     available_types:
       - "red_cube"
       - "blue_cube"
       - "green_cylinder"
       - "yellow_cylinder"
-    publish_rate: 30.0
+    publish_rate: 10.0
 
 scene_builder_node:
   ros__parameters:
     table_frame: "table_frame"
-    table_position: [0.0, 0.0, 0.2]
-    table_size: [1.5, 1.0, 0.4]
+    table_position: [0.1, 0.0, 0.05]
+    table_size: [0.5, 0.8, 0.10]
     bins:
       bin_a:
         frame: "bin_a_frame"
-        position: [0.0, 0.5, 0.45]
-        size: [0.2, 0.2, 0.15]
+        position: [0.0, 0.25, 0.10]
+        size: [0.12, 0.12, 0.10]
         bin_type: "cubes"
         color: "red"
         capacity: 20
       bin_b:
         frame: "bin_b_frame"
-        position: [0.0, -0.5, 0.45]
-        size: [0.2, 0.2, 0.15]
+        position: [0.0, -0.25, 0.10]
+        size: [0.12, 0.12, 0.10]
         bin_type: "cylinders"
         color: "blue"
         capacity: 20

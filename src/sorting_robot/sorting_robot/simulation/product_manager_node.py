@@ -4,8 +4,8 @@
 
 """Product manager node for spawning and tracking products.
 
-Manages product lifecycle on the conveyor belt: spawning, movement,
-pick zone detection, and removal.
+Manages product lifecycle on the conveyor belt: spawning, movement
+along Y-axis, pick zone detection, and removal.
 """
 
 import random
@@ -30,7 +30,7 @@ from sorting_robot_msgs.msg import (
 from sorting_robot_msgs.srv import GetProductInfo, RemoveProduct, SpawnProduct
 from sorting_robot.simulation.marker_utils import (
     create_delete_marker,
-    create_product_marker,
+    create_product_markers,
 )
 from sorting_robot.simulation.product_types import ProductTypeRegistry
 
@@ -38,8 +38,8 @@ from sorting_robot.simulation.product_types import ProductTypeRegistry
 class ProductManagerNode(LifecycleNode):
     """Lifecycle node managing products on the conveyor.
 
-    Handles spawning, movement simulation, pick zone detection,
-    and product removal.
+    Handles spawning, movement simulation along Y-axis, pick zone
+    detection, and product removal.
     """
 
     def __init__(self, **kwargs) -> None:
@@ -47,13 +47,16 @@ class ProductManagerNode(LifecycleNode):
         super().__init__('product_manager_node', **kwargs)
 
         # Declare parameters
-        self.declare_parameter('spawn_interval', 5.0)
-        self.declare_parameter('auto_spawn', False)
+        self.declare_parameter('spawn_interval', 4.0)
+        self.declare_parameter('auto_spawn', True)
         self.declare_parameter('max_products_on_conveyor', 3)
-        self.declare_parameter('pick_zone_x_min', 0.3)
-        self.declare_parameter('pick_zone_x_max', 0.5)
+        self.declare_parameter('conveyor_x', 0.3)
+        self.declare_parameter('spawn_y', -0.5)
+        self.declare_parameter('fall_off_y', 0.5)
+        self.declare_parameter('pick_zone_y_min', -0.05)
+        self.declare_parameter('pick_zone_y_max', 0.05)
         self.declare_parameter('pick_zone_tolerance', 0.05)
-        self.declare_parameter('product_z_offset', 0.02)
+        self.declare_parameter('product_z_offset', 0.03)
         self.declare_parameter(
             'available_types',
             ['red_cube', 'blue_cube', 'green_cylinder', 'yellow_cylinder'],
@@ -63,8 +66,9 @@ class ProductManagerNode(LifecycleNode):
         self._products: Dict[str, Product] = {}
         self._marker_ids: Dict[str, int] = {}
         self._next_marker_id: int = 0
+        self._announced_products: set = set()
         self._conveyor_speed: float = 0.0
-        self._conveyor_z: float = 0.4
+        self._conveyor_z: float = 0.10
         self._registry = ProductTypeRegistry()
         self._timer: Timer | None = None
         self._spawn_timer: Timer | None = None
@@ -90,11 +94,20 @@ class ProductManagerNode(LifecycleNode):
         self._max_products = self.get_parameter(
             'max_products_on_conveyor'
         ).get_parameter_value().integer_value
-        self._pick_zone_x_min = self.get_parameter(
-            'pick_zone_x_min'
+        self._conveyor_x = self.get_parameter(
+            'conveyor_x'
         ).get_parameter_value().double_value
-        self._pick_zone_x_max = self.get_parameter(
-            'pick_zone_x_max'
+        self._spawn_y = self.get_parameter(
+            'spawn_y'
+        ).get_parameter_value().double_value
+        self._fall_off_y = self.get_parameter(
+            'fall_off_y'
+        ).get_parameter_value().double_value
+        self._pick_zone_y_min = self.get_parameter(
+            'pick_zone_y_min'
+        ).get_parameter_value().double_value
+        self._pick_zone_y_max = self.get_parameter(
+            'pick_zone_y_max'
         ).get_parameter_value().double_value
         self._pick_zone_tolerance = self.get_parameter(
             'pick_zone_tolerance'
@@ -219,7 +232,6 @@ class ProductManagerNode(LifecycleNode):
             msg: Conveyor state message.
         """
         self._conveyor_speed = msg.speed if msg.is_running else 0.0
-        self._conveyor_z = 0.4  # Conveyor surface height
 
     def _spawn_product(
         self,
@@ -228,7 +240,7 @@ class ProductManagerNode(LifecycleNode):
         shape: str,
         size: float,
     ) -> str:
-        """Spawn a new product on the conveyor.
+        """Spawn a new product at the start of the conveyor belt.
 
         Args:
             product_type: Product type name.
@@ -251,10 +263,10 @@ class ProductManagerNode(LifecycleNode):
         product.is_picked = False
         product.assigned_bin = ''
 
-        # Spawn at start of conveyor
+        # Spawn at start of conveyor (Y = spawn_y, X = conveyor_x)
         product.pose = Pose()
-        product.pose.position.x = 0.0  # Start of conveyor
-        product.pose.position.y = 0.0
+        product.pose.position.x = self._conveyor_x
+        product.pose.position.y = self._spawn_y
         product.pose.position.z = self._conveyor_z + self._product_z_offset
         product.pose.orientation.w = 1.0
 
@@ -268,32 +280,43 @@ class ProductManagerNode(LifecycleNode):
         return product_id
 
     def _update_callback(self) -> None:
-        """Update product positions and publish state."""
+        """Update product positions along Y-axis and publish state."""
         now = self.get_clock().now()
-        dt = 1.0 / 30.0  # Approximate dt
+        publish_rate = self.get_parameter(
+            'publish_rate'
+        ).get_parameter_value().double_value
+        dt = 1.0 / publish_rate
 
         markers = MarkerArray()
         products_to_remove = []
+        stamp = now.to_msg()
 
         for pid, product in self._products.items():
             if product.is_on_conveyor and not product.is_picked:
-                # Move product along conveyor (x-axis)
-                product.pose.position.x += self._conveyor_speed * dt
+                # Move product along conveyor (Y-axis)
+                product.pose.position.y += self._conveyor_speed * dt
 
                 # Check if product fell off conveyor end
-                if product.pose.position.x > 1.0:
+                if product.pose.position.y > self._fall_off_y:
                     products_to_remove.append(pid)
                     markers.markers.append(
                         create_delete_marker(self._marker_ids[pid], 'products')
                     )
+                    markers.markers.append(
+                        create_delete_marker(
+                            self._marker_ids[pid] + 1000, 'product_labels'
+                        )
+                    )
                     continue
 
-                # Check if in pick zone
+                # Check if in pick zone (along Y-axis) - announce once
                 if (
-                    self._pick_zone_x_min
-                    <= product.pose.position.x
-                    <= self._pick_zone_x_max
+                    self._pick_zone_y_min
+                    <= product.pose.position.y
+                    <= self._pick_zone_y_max
+                    and pid not in self._announced_products
                 ):
+                    self._announced_products.add(pid)
                     self._publish_product_ready(product)
 
             # Broadcast product TF
@@ -307,20 +330,24 @@ class ProductManagerNode(LifecycleNode):
             t.transform.rotation = product.pose.orientation
             self._tf_broadcaster.sendTransform(t)
 
-            # Create marker
-            marker = create_product_marker(
+            # Create product markers (shape + label)
+            product_markers = create_product_markers(
                 marker_id=self._marker_ids[pid],
                 pose=product.pose,
                 shape=product.shape,
                 color_name=product.color,
                 size=product.size,
+                product_type=product.type,
             )
-            markers.markers.append(marker)
+            for m in product_markers:
+                m.header.stamp = stamp
+            markers.markers.extend(product_markers)
 
         # Remove products that fell off
         for pid in products_to_remove:
             del self._products[pid]
             del self._marker_ids[pid]
+            self._announced_products.discard(pid)
             self.get_logger().info(f'Product {pid} fell off conveyor')
 
         # Publish
@@ -349,7 +376,7 @@ class ProductManagerNode(LifecycleNode):
         msg.pick_pose.orientation.w = 0.0
         # Estimate time remaining based on speed
         if self._conveyor_speed > 0:
-            remaining_dist = self._pick_zone_x_max - product.pose.position.x
+            remaining_dist = self._pick_zone_y_max - product.pose.position.y
             msg.time_remaining = remaining_dist / self._conveyor_speed
         else:
             msg.time_remaining = float('inf')
@@ -436,10 +463,14 @@ class ProductManagerNode(LifecycleNode):
             markers.markers.append(
                 create_delete_marker(self._marker_ids[pid], 'products')
             )
+            markers.markers.append(
+                create_delete_marker(self._marker_ids[pid] + 1000, 'product_labels')
+            )
             self._marker_pub.publish(markers)
             del self._marker_ids[pid]
 
         del self._products[pid]
+        self._announced_products.discard(pid)
         response.success = True
         response.message = f'Product {pid} removed'
         return response

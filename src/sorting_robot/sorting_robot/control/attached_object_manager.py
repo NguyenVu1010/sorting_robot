@@ -5,7 +5,7 @@
 """Attached object manager for MoveIt planning scene.
 
 Manages collision objects in the MoveIt planning scene, supporting
-attach/detach operations for grasped products.
+attach/detach operations for suction-picked products.
 """
 
 from typing import List
@@ -34,7 +34,7 @@ class AttachedObjectManager(Node):
     """Node managing collision objects in the MoveIt planning scene.
 
     Handles adding, attaching, detaching, and removing collision objects
-    for products being manipulated by the gripper.
+    for products being manipulated by the suction cup.
     """
 
     def __init__(self, **kwargs) -> None:
@@ -51,10 +51,10 @@ class AttachedObjectManager(Node):
 
         # Declare parameters
         self.declare_parameter('planning_scene_topic', '/planning_scene')
-        self.declare_parameter('attach_link', 'link_5')
+        self.declare_parameter('attach_link', 'suction_cup')
         self.declare_parameter(
             'touch_links',
-            ['link_5', 'gripper1', 'gripper2'],
+            ['link_5', 'suction_cup'],
         )
         self.declare_parameter('default_object_size', [0.03, 0.03, 0.03])
 
@@ -110,13 +110,13 @@ class AttachedObjectManager(Node):
         if shape == 'cylinder':
             primitive.type = SolidPrimitive.CYLINDER
             primitive.dimensions = [
-                size[1] if len(size) > 1 else size[0],  # height
-                size[0] / 2.0,  # radius
+                size[1] if len(size) > 1 else size[0],
+                size[0] / 2.0,
             ]
         elif shape == 'sphere':
             primitive.type = SolidPrimitive.SPHERE
-            primitive.dimensions = [size[0] / 2.0]  # radius
-        else:  # cube/box
+            primitive.dimensions = [size[0] / 2.0]
+        else:
             primitive.type = SolidPrimitive.BOX
             primitive.dimensions = list(size[:3])
 
@@ -137,7 +137,7 @@ class AttachedObjectManager(Node):
         size: List[float],
         shape: str = 'cube',
     ) -> None:
-        """Attach an object to the gripper link.
+        """Attach an object to the suction cup link.
 
         Args:
             object_id: Object to attach.
@@ -185,7 +185,7 @@ class AttachedObjectManager(Node):
         )
 
     def detach_object(self, object_id: str) -> None:
-        """Detach an object from the gripper.
+        """Detach an object from the suction cup.
 
         Args:
             object_id: Object to detach.

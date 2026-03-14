@@ -81,7 +81,7 @@ def test_all_joints_have_command_interfaces(urdf_root):
     joints = ros2_ctrl.findall('joint')
 
     expected_arm_joints = [
-        'joint_1', 'joint_2', 'joint_3', 'joint_4', 'joint_5',
+        'joint_0', 'joint_1', 'joint_2', 'joint_3',
     ]
 
     joint_map = {j.attrib['name']: j for j in joints}
@@ -103,18 +103,6 @@ def test_all_joints_have_command_interfaces(urdf_root):
             f'Joint "{joint_name}" missing velocity command interface'
         )
 
-    # Check gripper joints have position command interface
-    for gripper_name in ['joint_gripper1', 'joint_gripper2']:
-        assert gripper_name in joint_map, (
-            f'{gripper_name} not found in ros2_control'
-        )
-        gripper_elem = joint_map[gripper_name]
-        gripper_cmd = gripper_elem.findall('command_interface')
-        gripper_cmd_names = {ci.attrib['name'] for ci in gripper_cmd}
-        assert 'position' in gripper_cmd_names, (
-            f'{gripper_name} missing position command interface'
-        )
-
 
 def test_all_joints_have_state_interfaces(urdf_root):
     """Verify all joints have position and velocity state interfaces."""
@@ -125,8 +113,7 @@ def test_all_joints_have_state_interfaces(urdf_root):
     joints = ros2_ctrl.findall('joint')
 
     all_joint_names = [
-        'joint_1', 'joint_2', 'joint_3', 'joint_4', 'joint_5',
-        'joint_gripper1', 'joint_gripper2',
+        'joint_0', 'joint_1', 'joint_2', 'joint_3',
     ]
 
     joint_map = {j.attrib['name']: j for j in joints}
@@ -156,8 +143,8 @@ def test_joint_initial_values(urdf_root):
     joints = ros2_ctrl.findall('joint')
     joint_map = {j.attrib['name']: j for j in joints}
 
-    # Arm joints should start at 0.0
-    for i in range(1, 6):
+    # All arm joints should have initial value params
+    for i in range(0, 4):
         joint_name = f'joint_{i}'
         joint_elem = joint_map[joint_name]
         pos_state = None
@@ -169,27 +156,4 @@ def test_joint_initial_values(urdf_root):
         param = pos_state.find('param')
         assert param is not None, (
             f'Joint "{joint_name}" position state has no initial_value param'
-        )
-        assert param.text == '0.0', (
-            f'Joint "{joint_name}" initial value is "{param.text}", expected "0.0"'
-        )
-
-    # Gripper joints initial values
-    expected_gripper_initials = {
-        'joint_gripper1': '-0.02',
-        'joint_gripper2': '0.02',
-    }
-    for gripper_name, expected_val in expected_gripper_initials.items():
-        gripper_elem = joint_map[gripper_name]
-        pos_state = None
-        for si in gripper_elem.findall('state_interface'):
-            if si.attrib['name'] == 'position':
-                pos_state = si
-                break
-        assert pos_state is not None
-        param = pos_state.find('param')
-        assert param is not None
-        assert param.text == expected_val, (
-            f'{gripper_name} initial value is "{param.text}", '
-            f'expected "{expected_val}"'
         )

@@ -6,6 +6,8 @@
 
 Implements the finite state machine for the sorting workflow:
 IDLE -> CLASSIFYING -> PICKING -> PLACING -> RETURNING -> IDLE.
+
+Controls conveyor speed: stops belt during pick/place, restarts after.
 """
 
 from enum import IntEnum
@@ -16,9 +18,15 @@ from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
 
+from geometry_msgs.msg import Pose
 from sorting_robot_msgs.action import MoveToNamedPose, PickPlace
 from sorting_robot_msgs.msg import ProductReady, SortingState
-from sorting_robot_msgs.srv import ClassifyProduct, GetProductInfo
+from sorting_robot_msgs.srv import (
+    ClassifyProduct,
+    GetProductInfo,
+    RemoveProduct,
+    SetConveyorSpeed,
+)
 
 
 class State(IntEnum):
@@ -51,6 +59,9 @@ class SortingLogicNode(Node):
         self.declare_parameter('pick_place_timeout', 30.0)
         self.declare_parameter('return_timeout', 15.0)
         self.declare_parameter('idle_check_rate', 2.0)
+        self.declare_parameter('bin_a_position', [0.0, 0.3, 0.22])
+        self.declare_parameter('bin_b_position', [0.0, -0.3, 0.22])
+        self.declare_parameter('default_conveyor_speed', 0.01)
 
         # Read parameters
         self._home_pose = self.get_parameter(
@@ -62,8 +73,20 @@ class SortingLogicNode(Node):
         idle_rate = self.get_parameter(
             'idle_check_rate'
         ).get_parameter_value().double_value
+        self._bin_positions = {
+            'bin_a': self.get_parameter(
+                'bin_a_position'
+            ).get_parameter_value().double_array_value,
+            'bin_b': self.get_parameter(
+                'bin_b_position'
+            ).get_parameter_value().double_array_value,
+        }
+        self._default_conveyor_speed = self.get_parameter(
+            'default_conveyor_speed'
+        ).get_parameter_value().double_value
 
         self._state = State.IDLE
+        self._classifying_in_progress = False
         self._current_product_id: Optional[str] = None
         self._current_product_ready: Optional[ProductReady] = None
         self._assigned_bin: Optional[str] = None
@@ -95,6 +118,16 @@ class SortingLogicNode(Node):
             '/sorting_robot_simulation/get_product_info',
             callback_group=self._callback_group,
         )
+        self._conveyor_speed_client = self.create_client(
+            SetConveyorSpeed,
+            '/sorting_robot_simulation/set_conveyor_speed',
+            callback_group=self._callback_group,
+        )
+        self._remove_product_client = self.create_client(
+            RemoveProduct,
+            '/sorting_robot_simulation/remove_product',
+            callback_group=self._callback_group,
+        )
 
         # Action clients
         self._pick_place_client = ActionClient(
@@ -119,6 +152,83 @@ class SortingLogicNode(Node):
 
         self.get_logger().info('Sorting logic node started (state: IDLE)')
 
+    # ── Conveyor control ──────────────────────────────────────────────
+
+    def _set_conveyor_speed(self, speed: float) -> None:
+        """Set conveyor belt speed.
+
+        Args:
+            speed: Desired speed in m/s (0.0 to stop).
+        """
+        if not self._conveyor_speed_client.wait_for_service(timeout_sec=1.0):
+            self.get_logger().warn('Conveyor speed service not available')
+            return
+
+        request = SetConveyorSpeed.Request()
+        request.speed = speed
+        future = self._conveyor_speed_client.call_async(request)
+        future.add_done_callback(self._on_conveyor_speed_set)
+
+    def _on_conveyor_speed_set(self, future) -> None:
+        """Handle conveyor speed response.
+
+        Args:
+            future: Future with SetConveyorSpeed response.
+        """
+        try:
+            result = future.result()
+            self.get_logger().info(
+                f'Conveyor speed: {result.actual_speed:.3f} m/s'
+            )
+        except Exception as e:
+            self.get_logger().warn(f'Failed to set conveyor speed: {e}')
+
+    def _stop_conveyor(self) -> None:
+        """Stop the conveyor belt."""
+        self.get_logger().info('Stopping conveyor for pick/place')
+        self._set_conveyor_speed(0.0)
+
+    def _start_conveyor(self) -> None:
+        """Restart the conveyor belt at default speed."""
+        self.get_logger().info('Restarting conveyor')
+        self._set_conveyor_speed(self._default_conveyor_speed)
+
+    # ── Product removal ───────────────────────────────────────────────
+
+    def _remove_product(self, product_id: str) -> None:
+        """Remove a product from the simulation after successful pick.
+
+        Args:
+            product_id: ID of the product to remove.
+        """
+        if not self._remove_product_client.wait_for_service(timeout_sec=1.0):
+            self.get_logger().warn('Remove product service not available')
+            return
+
+        request = RemoveProduct.Request()
+        request.product_id = product_id
+        future = self._remove_product_client.call_async(request)
+        future.add_done_callback(self._on_product_removed)
+
+    def _on_product_removed(self, future) -> None:
+        """Handle product removal response.
+
+        Args:
+            future: Future with RemoveProduct response.
+        """
+        try:
+            result = future.result()
+            if result.success:
+                self.get_logger().info(f'Product removed: {result.message}')
+            else:
+                self.get_logger().warn(
+                    f'Product removal failed: {result.message}'
+                )
+        except Exception as e:
+            self.get_logger().warn(f'Product removal error: {e}')
+
+    # ── FSM core ──────────────────────────────────────────────────────
+
     def _set_state(self, new_state: State) -> None:
         """Transition to a new FSM state.
 
@@ -141,10 +251,12 @@ class SortingLogicNode(Node):
     def _product_ready_callback(self, msg: ProductReady) -> None:
         """Handle product ready notification.
 
+        Only accepts new products when IDLE and no product is queued.
+
         Args:
             msg: ProductReady message.
         """
-        if self._state == State.IDLE:
+        if self._state == State.IDLE and self._current_product_ready is None:
             self._current_product_ready = msg
             self._current_product_id = msg.product.id
             self.get_logger().info(
@@ -159,37 +271,44 @@ class SortingLogicNode(Node):
             self._handle_idle()
         elif self._state == State.CLASSIFYING:
             self._handle_classifying()
-        elif self._state == State.PICKING:
-            pass  # Handled by action callback
-        elif self._state == State.PLACING:
-            pass  # Handled by action callback
-        elif self._state == State.RETURNING_HOME:
-            pass  # Handled by action callback
+        elif self._state == State.ERROR:
+            self._handle_error()
 
     def _handle_idle(self) -> None:
         """Handle IDLE state: wait for product ready."""
         if self._current_product_ready is not None:
+            self._classifying_in_progress = False
+            self._stop_conveyor()
             self._set_state(State.CLASSIFYING)
 
     def _handle_classifying(self) -> None:
-        """Handle CLASSIFYING state: classify the product."""
+        """Handle CLASSIFYING state: classify the product (once)."""
+        if self._classifying_in_progress:
+            return
+
         if self._current_product_id is None:
-            self._set_state(State.IDLE)
+            self._reset_to_idle()
             return
 
         if not self._classify_client.wait_for_service(timeout_sec=1.0):
             self.get_logger().warn('Classify service not available')
             return
 
-        # Get product info
         if not self._product_info_client.wait_for_service(timeout_sec=1.0):
             self.get_logger().warn('Product info service not available')
             return
+
+        self._classifying_in_progress = True
 
         info_request = GetProductInfo.Request()
         info_request.product_id = self._current_product_id
         info_future = self._product_info_client.call_async(info_request)
         info_future.add_done_callback(self._on_product_info_received)
+
+    def _handle_error(self) -> None:
+        """Handle ERROR state: recover by resetting to IDLE."""
+        self.get_logger().warn('Recovering from ERROR state -> IDLE')
+        self._reset_to_idle()
 
     def _on_product_info_received(self, future) -> None:
         """Handle product info response and request classification.
@@ -206,7 +325,6 @@ class SortingLogicNode(Node):
                 self._reset_to_idle()
                 return
 
-            # Request classification
             classify_request = ClassifyProduct.Request()
             classify_request.product = result.product
             classify_future = self._classify_client.call_async(
@@ -239,7 +357,6 @@ class SortingLogicNode(Node):
                 f'({result.classification}, conf={result.confidence:.2f})'
             )
 
-            # Start pick and place
             self._start_pick_place()
 
         except Exception as e:
@@ -256,14 +373,29 @@ class SortingLogicNode(Node):
 
         if not self._pick_place_client.wait_for_server(timeout_sec=5.0):
             self.get_logger().error('PickPlace action server not available')
-            self._set_state(State.ERROR)
+            self._reset_to_idle()
             return
 
         goal = PickPlace.Goal()
         goal.product_id = self._current_product_id or ''
         goal.pick_pose = self._current_product_ready.pick_pose
-        goal.place_pose = self._current_product_ready.pick_pose  # Placeholder
+
+        place_pose = Pose()
+        bin_pos = self._bin_positions.get(
+            self._assigned_bin, [0.0, 0.0, 0.22]
+        )
+        place_pose.position.x = bin_pos[0]
+        place_pose.position.y = bin_pos[1]
+        place_pose.position.z = bin_pos[2]
+        place_pose.orientation.x = 1.0
+        place_pose.orientation.w = 0.0
+        goal.place_pose = place_pose
         goal.bin_id = self._assigned_bin
+
+        self.get_logger().info(
+            f'Sending pick_place goal: product={goal.product_id} '
+            f'-> {goal.bin_id}'
+        )
 
         send_future = self._pick_place_client.send_goal_async(
             goal, feedback_callback=self._pick_place_feedback
@@ -277,8 +409,8 @@ class SortingLogicNode(Node):
             feedback_msg: Feedback message.
         """
         feedback = feedback_msg.feedback
-        self.get_logger().debug(
-            f'PickPlace progress: {feedback.progress:.0%} - {feedback.phase}'
+        self.get_logger().info(
+            f'PickPlace: {feedback.progress:.0%} - {feedback.phase}'
         )
         if feedback.phase.startswith('placing'):
             if self._state != State.PLACING:
@@ -302,6 +434,9 @@ class SortingLogicNode(Node):
     def _on_pick_place_done(self, future) -> None:
         """Handle pick/place completion.
 
+        On success: remove product from simulation, then return home.
+        On failure: reset to IDLE (conveyor restarted in _reset_to_idle).
+
         Args:
             future: Future with result.
         """
@@ -311,15 +446,18 @@ class SortingLogicNode(Node):
                 self.get_logger().info(
                     f'PickPlace completed in {result.total_time:.1f}s'
                 )
+                # Remove picked product from simulation
+                if self._current_product_id:
+                    self._remove_product(self._current_product_id)
                 self._return_home()
             else:
                 self.get_logger().error(
                     f'PickPlace failed: {result.message}'
                 )
-                self._set_state(State.ERROR)
+                self._reset_to_idle()
         except Exception as e:
             self.get_logger().error(f'PickPlace result error: {e}')
-            self._set_state(State.ERROR)
+            self._reset_to_idle()
 
     def _return_home(self) -> None:
         """Return the arm to the home position."""
@@ -332,7 +470,7 @@ class SortingLogicNode(Node):
 
         goal = MoveToNamedPose.Goal()
         goal.pose_name = self._home_pose
-        goal.velocity_scaling = 0.5
+        goal.velocity_scaling = 0.3
 
         send_future = self._move_named_client.send_goal_async(goal)
         send_future.add_done_callback(self._on_return_accepted)
@@ -361,10 +499,12 @@ class SortingLogicNode(Node):
         self._reset_to_idle()
 
     def _reset_to_idle(self) -> None:
-        """Reset FSM to IDLE state."""
+        """Reset FSM to IDLE state and restart conveyor."""
         self._current_product_id = None
         self._current_product_ready = None
         self._assigned_bin = None
+        self._classifying_in_progress = False
+        self._start_conveyor()
         self._set_state(State.IDLE)
 
 

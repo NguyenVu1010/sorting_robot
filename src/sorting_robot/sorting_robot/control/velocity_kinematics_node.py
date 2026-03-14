@@ -32,11 +32,11 @@ class VelocityKinematicsNode(Node):
         super().__init__('velocity_kinematics_node', **kwargs)
 
         # Declare parameters
-        self.declare_parameter('base_link', 'base_link')
+        self.declare_parameter('base_link', 'world')
         self.declare_parameter('tip_link', 'link_5')
         self.declare_parameter(
             'joint_names',
-            ['joint_1', 'joint_2', 'joint_3', 'joint_4', 'joint_5'],
+            ['joint_0', 'joint_1', 'joint_2', 'joint_3'],
         )
         self.declare_parameter('damping_factor', 0.01)
         self.declare_parameter('max_linear_velocity', 0.5)
@@ -44,7 +44,7 @@ class VelocityKinematicsNode(Node):
         self.declare_parameter('publish_rate', 100.0)
         self.declare_parameter(
             'joint_velocity_limits',
-            [10.0, 10.0, 10.0, 10.0, 10.0],
+            [10.0, 10.0, 10.0, 10.0],
         )
 
         # Read parameters

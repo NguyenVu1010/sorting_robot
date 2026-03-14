@@ -3,108 +3,41 @@
 
   <xacro:property name="mesh_dir" value="package://sorting_robot_description/meshes"/>
 
-  <!-- BASE LINK -->
+  <!-- WORLD (fixed frame) -->
   <link name="world"/>
 
-  <link name="base_link">
+  <!-- LINK 2 (base - fixed to world) -->
+  <link name="link_2">
     <inertial>
-      <origin xyz="-2.50679817512132E-17 0.000917004514666602 -0.0345737215417404" rpy="0 0 0"/>
-      <mass value="9.51282461066678"/>
-      <inertia ixx="0.101777369494004" ixy="-1.41765092965092E-17" ixz="-8.46843311587748E-19" iyy="0.066764511471082" iyz="0.000283974031449322" izz="0.1623129017019"/>
+      <origin xyz="0 0 0.030" rpy="0 0 0"/>
+      <mass value="0.28679"/>
+      <inertia ixx="0.000298" ixy="0" ixz="0" iyy="0.000370" iyz="0" izz="0.000271"/>
     </inertial>
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/base_link.STL"/></geometry>
+      <geometry><mesh filename="${mesh_dir}/link_2.STL"/></geometry>
       <material name="grey"><color rgba="0.75 0.75 0.75 1"/></material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/base_link.STL"/></geometry>
+      <origin xyz="0 0 0.015" rpy="0 0 0"/>
+      <geometry><box size="0.05 0.05 0.03"/></geometry>
     </collision>
   </link>
 
-  <link name="laser_link">
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><box size="0.1 0.1 0.1"/></geometry>
-    </collision>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><cylinder radius="0.04" length="0.07"/></geometry>
-      <material name="black"><color rgba="0.1 0.1 0.1 1.0"/></material>
-    </visual>
-    <inertial>
-      <mass value="1e-5"/>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
-    </inertial>
-  </link>
-  <joint name="laser_joint" type="fixed">
-    <parent link="base_link"/><child link="laser_link"/>
-    <origin xyz="0 0 0.15" rpy="0 0 0"/>
-  </joint>
-
-  <joint name="world_to_base_link_joint" type="fixed">
-    <parent link="world"/><child link="base_link"/>
-    <origin xyz="0 0 0" rpy="0 0 1.5708"/>
-  </joint>
-
-  <!-- JOINT 1 (prismatic) -->
-  <link name="link_1">
-    <inertial>
-      <origin xyz="4.15401111759856E-16 1.37134461765461E-16 0.0641527277482495" rpy="0 0 0"/>
-      <mass value="0.83811"/>
-      <inertia ixx="0.0048522" ixy="-2.0219E-17" ixz="7.0261E-18" iyy="0.0048522" iyz="-2.8053E-18" izz="0.0096418"/>
-    </inertial>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/link_1.STL"/></geometry>
-      <material name="grey"/>
-    </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/link_1.STL"/></geometry>
-    </collision>
-  </link>
-  <joint name="joint_1" type="prismatic">
-    <origin xyz="0 0 0.1175" rpy="0 0 0"/>
-    <parent link="base_link"/><child link="link_1"/>
+  <joint name="joint_0" type="revolute">
+    <origin xyz="0 0 0.25" rpy="0 0 0"/>
+    <parent link="world"/><child link="link_2"/>
     <axis xyz="0 0 1"/>
-    <limit lower="0" upper="0.25" effort="100" velocity="10"/>
+    <limit lower="-3.14" upper="3.14" effort="10" velocity="2"/>
     <dynamics damping="5.0" friction="2.0"/>
   </joint>
 
-  <!-- JOINT 2 (revolute) -->
-  <link name="link_2">
-    <inertial>
-      <origin xyz="-1.88784418462319E-15 6.88231281594591E-16 0.0301090649005537" rpy="0 0 0"/>
-      <mass value="0.28679331350207"/>
-      <inertia ixx="0.000298086610732488" ixy="1.93865174656487E-06" ixz="5.88257660515374E-21" iyy="0.000370196025887388" iyz="2.26598936894765E-20" izz="0.000270987787715891"/>
-    </inertial>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/link_2.STL"/></geometry>
-      <material name="grey"/>
-    </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/link_2.STL"/></geometry>
-    </collision>
-  </link>
-  <joint name="joint_2" type="revolute">
-    <origin xyz="0 0 0.0705288076205608" rpy="0 0 0"/>
-    <parent link="link_1"/><child link="link_2"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="-3.14" upper="3.14" effort="10" velocity="10"/>
-    <dynamics damping="5.0" friction="2.0"/>
-  </joint>
-
-  <!-- JOINT 3 (revolute) -->
+  <!-- JOINT 1 (revolute - shoulder) -->
   <link name="link_3">
     <inertial>
       <origin xyz="0.085325 -0.00036189 0.00052473" rpy="0 0 0"/>
-      <mass value="0.497898478741613"/>
-      <inertia ixx="0.00345913629291162" ixy="0.000812340329779736" ixz="-4.4103158422961E-19" iyy="0.000613821863916615" iyz="6.23070511408485E-19" izz="0.00345495603922672"/>
+      <mass value="0.497898"/>
+      <inertia ixx="0.003459" ixy="0.000812" ixz="0" iyy="0.000614" iyz="0" izz="0.003455"/>
     </inertial>
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -112,24 +45,24 @@
       <material name="grey"/>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/link_3.STL"/></geometry>
+      <origin xyz="0.1 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.18 0.035 0.035"/></geometry>
     </collision>
   </link>
-  <joint name="joint_3" type="revolute">
+  <joint name="joint_1" type="revolute">
     <origin xyz="0 0 0.05" rpy="1.5708 0 -1.5708"/>
     <parent link="link_2"/><child link="link_3"/>
     <axis xyz="0 0 1"/>
-    <limit lower="0" upper="3.14" effort="10" velocity="10"/>
+    <limit lower="0" upper="3.14" effort="10" velocity="2"/>
     <dynamics damping="5.0" friction="2.0"/>
   </joint>
 
-  <!-- JOINT 4 (revolute) -->
+  <!-- JOINT 2 (revolute - elbow) -->
   <link name="link_4">
     <inertial>
       <origin xyz="0.063102 -0.00055531 0.00038807" rpy="0 0 0"/>
-      <mass value="0.427287350838624"/>
-      <inertia ixx="0.000303935550796999" ixy="0.000457322444848827" ixz="8.53499354917991E-10" iyy="0.00160657601957944" iyz="2.24822059047898E-10" izz="0.00172281335678644"/>
+      <mass value="0.427287"/>
+      <inertia ixx="0.000304" ixy="0.000457" ixz="0" iyy="0.001607" iyz="0" izz="0.001723"/>
     </inertial>
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -137,24 +70,24 @@
       <material name="grey"/>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/link_4.STL"/></geometry>
+      <origin xyz="0.075 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.13 0.035 0.035"/></geometry>
     </collision>
   </link>
-  <joint name="joint_4" type="revolute">
+  <joint name="joint_2" type="revolute">
     <origin xyz="0.20006 -0.00084852 0.0012303" rpy="0 0 0"/>
     <parent link="link_3"/><child link="link_4"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-1.57" upper="1.57" effort="10" velocity="10"/>
+    <limit lower="-1.57" upper="1.57" effort="10" velocity="2"/>
     <dynamics damping="2.0" friction="1.0"/>
   </joint>
 
-  <!-- JOINT 5 (revolute) -->
+  <!-- JOINT 3 (revolute - wrist) + SUCTION TIP -->
   <link name="link_5">
     <inertial>
-      <origin xyz="0.0161475987466572 0.000341052167922351 -9.0839720800892E-08" rpy="0 0 0"/>
-      <mass value="0.0474207074268081"/>
-      <inertia ixx="9.91870767869604E-06" ixy="-8.17772458172535E-07" ixz="-1.07570327940406E-10" iyy="2.12227576163512E-05" iyz="-2.21062309946991E-10" izz="2.31862223022262E-05"/>
+      <origin xyz="0.016 0 0" rpy="0 0 0"/>
+      <mass value="0.0474"/>
+      <inertia ixx="9.92E-06" ixy="0" ixz="0" iyy="2.12E-05" iyz="0" izz="2.32E-05"/>
     </inertial>
     <visual>
       <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -162,182 +95,38 @@
       <material name="grey"/>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/link_5.STL"/></geometry>
+      <origin xyz="0.017 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.03 0.02 0.02"/></geometry>
     </collision>
   </link>
-  <joint name="joint_5" type="revolute">
+  <joint name="joint_3" type="revolute">
     <origin xyz="0.14999 -0.00132 0.00092242" rpy="0 -0.0061498 0"/>
     <parent link="link_4"/><child link="link_5"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-1.57" upper="1.57" effort="10" velocity="10"/>
+    <limit lower="-1.57" upper="1.57" effort="10" velocity="2"/>
     <dynamics damping="10.0" friction="5.0"/>
   </joint>
 
-  <!-- GRIPPER 1 -->
-  <link name="gripper1">
+  <!-- SUCTION CUP (fixed to link_5 tip) -->
+  <link name="suction_cup">
     <inertial>
-      <origin xyz="-0.0242889401203149 0 0.00643114679017202" rpy="0 0 0"/>
-      <mass value="0.00889698927943615"/>
-      <inertia ixx="3.20085040350138E-07" ixy="9.67801316687042E-23" ixz="1.3731606023636E-07" iyy="1.21347486209994E-06" iyz="-4.21874872892339E-24" izz="1.23386874903297E-06"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.01"/>
+      <inertia ixx="1e-7" ixy="0" ixz="0" iyy="1e-7" iyz="0" izz="1e-7"/>
     </inertial>
     <visual>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/Gripper1.STL"/></geometry>
-      <material name="pink"><color rgba="1 0.752941176470588 1 1"/></material>
+      <origin xyz="0 0 0" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.012" length="0.02"/></geometry>
+      <material name="orange"><color rgba="1.0 0.5 0.0 1"/></material>
     </visual>
     <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/Gripper1.STL"/></geometry>
+      <origin xyz="0 0 0" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.008" length="0.01"/></geometry>
     </collision>
   </link>
-  <joint name="joint_gripper1" type="prismatic">
-    <origin xyz="0.093041 -2.978E-05 0.00068173" rpy="0.043655 0 0"/>
-    <parent link="link_5"/><child link="gripper1"/>
-    <axis xyz="0 0 -1"/>
-    <limit lower="-0.02" upper="0" effort="10" velocity="1.0"/>
-  </joint>
-
-  <!-- GRIPPER 2 -->
-  <link name="gripper2">
-    <inertial>
-      <origin xyz="-0.0242889401203149 -2.77555756156289E-17 0.00643114679017202" rpy="0 0 0"/>
-      <mass value="0.00889698927943615"/>
-      <inertia ixx="3.20085040350138E-07" ixy="2.48154183765908E-24" ixz="1.3731606023636E-07" iyy="1.21347486209994E-06" iyz="2.48948677700409E-23" izz="1.23386874903296E-06"/>
-    </inertial>
-    <visual>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/Gripper2.STL"/></geometry>
-      <material name="pink"/>
-    </visual>
-    <collision>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-      <geometry><mesh filename="${mesh_dir}/Gripper2.STL"/></geometry>
-    </collision>
-  </link>
-  <joint name="joint_gripper2" type="prismatic">
-    <origin xyz="0.093041 -1.3971E-05 0.00031983" rpy="-3.0979 0 0"/>
-    <parent link="link_5"/><child link="gripper2"/>
-    <axis xyz="0 0 1"/>
-    <limit lower="0" upper="0.02" effort="10" velocity="1.0"/>
-  </joint>
-
-  <!-- ============================== -->
-  <!-- WHEELS -->
-  <!-- ============================== -->
-  <link name="banh_phu_1">
-    <inertial><origin xyz="0.00928750685773955 -0.000219255434259463 -0.000383687541710032" rpy="0 0 0"/><mass value="0.00541003378791435"/><inertia ixx="1.13571540415714E-06" ixy="-2.80545105521697E-10" ixz="1.30295759495595E-07" iyy="7.78328307905765E-07" iyz="2.38145103878467E-10" izz="7.8672611747261E-07"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_phu_1.STL"/></geometry><material name="light_blue"><color rgba="0.79 0.82 0.93 1"/></material></visual>
-    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_phu_1.STL"/></geometry></collision>
-  </link>
-  <joint name="joint_bp_1" type="continuous">
-    <origin xyz="0 -0.1822 0.03" rpy="0 0 -1.0422"/><parent link="base_link"/><child link="banh_phu_1"/><axis xyz="0 0 1"/>
-  </joint>
-
-  <link name="banh_phu_2">
-    <inertial><origin xyz="5.55E-17 -1.38E-17 -0.015" rpy="0 0 0"/><mass value="0.00669"/><inertia ixx="4.12E-07" ixy="0" ixz="0" iyy="4.12E-07" iyz="0" izz="6.14E-07"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_phu_2.STL"/></geometry><material name="light_blue"/></visual>
-    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_phu_2.STL"/></geometry></collision>
-  </link>
-  <joint name="joint_bp_2" type="continuous">
-    <origin xyz="0.012473 0.014786 -0.015" rpy="-1.5708 0 0"/><parent link="banh_phu_1"/><child link="banh_phu_2"/><axis xyz="0 0 1"/>
-  </joint>
-
-  <link name="banh_trai">
-    <inertial><origin xyz="0 0 -0.01" rpy="0 0 0"/><mass value="0.114"/><inertia ixx="5E-05" ixy="0" ixz="0" iyy="5E-05" iyz="0" izz="9E-05"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_trai.STL"/></geometry><material name="grey"/></visual>
-    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_trai.STL"/></geometry></collision>
-  </link>
-  <joint name="joint_banh_trai" type="continuous">
-    <origin xyz="0.17 0.125 0.0405" rpy="-1.5708 0 -1.5708"/><parent link="base_link"/><child link="banh_trai"/><axis xyz="0 0 1"/>
-  </joint>
-
-  <link name="banh_phai">
-    <inertial><origin xyz="0 0 0.01" rpy="0 0 0"/><mass value="0.114"/><inertia ixx="5E-05" ixy="0" ixz="0" iyy="5E-05" iyz="0" izz="9E-05"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_phai.STL"/></geometry><material name="grey"/></visual>
-    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/banh_phai.STL"/></geometry></collision>
-  </link>
-  <joint name="joint_banh_phai" type="continuous">
-    <origin xyz="-0.17 0.125 0.0405" rpy="1.5708 0 1.5708"/><parent link="base_link"/><child link="banh_phai"/><axis xyz="0 0 1"/>
-  </joint>
-
-  <!-- ============================== -->
-  <!-- SENSOR RACK -->
-  <!-- ============================== -->
-  <link name="link_sr_11">
-    <inertial><origin xyz="-0.06 -0.05 -0.005" rpy="0 0 0"/><mass value="0.06"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0002"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_11.STL"/></geometry><material name="grey"/></visual>
-  </link>
-  <joint name="joint_sr_11" type="revolute">
-    <origin xyz="0.135 -0.11 0.1175" rpy="-1.5708 0 -1.5708"/><parent link="base_link"/><child link="link_sr_11"/>
-    <axis xyz="0 0 1"/><limit lower="-0.785" upper="0.785" effort="10" velocity="10"/>
-    <dynamics damping="1.0" friction="0.5"/>
-  </joint>
-
-  <link name="link_sr_21">
-    <inertial><origin xyz="-0.01 0.09 0.003" rpy="0 0 0"/><mass value="0.08"/><inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0003"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_21.STL"/></geometry><material name="grey"/></visual>
-  </link>
-  <joint name="joint_sr_21" type="revolute">
-    <origin xyz="-0.12582 -0.098839 0" rpy="0 0 -2.4757"/><parent link="link_sr_11"/><child link="link_sr_21"/>
-    <axis xyz="0 0 1"/><limit lower="-3.14" upper="3.14" effort="10" velocity="10"/>
-  </joint>
-
-  <link name="link_sr_12">
-    <inertial><origin xyz="-0.06 -0.05 -0.005" rpy="0 0 0"/><mass value="0.06"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0002"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_11.STL"/></geometry><material name="grey"/></visual>
-  </link>
-  <joint name="joint_sr_12" type="revolute">
-    <origin xyz="0.11 0.135 0.1175" rpy="-1.5708 0 0"/><parent link="base_link"/><child link="link_sr_12"/>
-    <axis xyz="0 0 1"/><limit lower="-0.758" upper="0.758" effort="10" velocity="10"/>
-  </joint>
-
-  <link name="link_sr_22">
-    <inertial><origin xyz="-0.01 0.09 -0.003" rpy="0 0 0"/><mass value="0.08"/><inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0003"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_21.STL"/></geometry><material name="grey"/></visual>
-  </link>
-  <joint name="joint_sr_22" type="revolute">
-    <origin xyz="-0.12582 -0.098839 0" rpy="0 0 -2.4757"/><parent link="link_sr_12"/><child link="link_sr_22"/>
-    <axis xyz="0 0 1"/><limit lower="-3.14" upper="3.14" effort="10" velocity="10"/>
-  </joint>
-
-  <link name="link_sr_13">
-    <inertial><origin xyz="-0.06 -0.05 -0.005" rpy="0 0 0"/><mass value="0.06"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0002"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_11.STL"/></geometry><material name="grey"/></visual>
-    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_11.STL"/></geometry></collision>
-  </link>
-  <joint name="joint_sr_13" type="revolute">
-    <origin xyz="-0.135 0.11 0.1175" rpy="-1.5708 0 1.5708"/><parent link="base_link"/><child link="link_sr_13"/>
-    <axis xyz="0 0 1"/><limit lower="-0.785" upper="0.785" effort="10" velocity="10"/>
-  </joint>
-
-  <link name="link_sr_23">
-    <inertial><origin xyz="-0.01 0.09 0.003" rpy="0 0 0"/><mass value="0.08"/><inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0003"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_21.STL"/></geometry><material name="grey"/></visual>
-    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_21.STL"/></geometry></collision>
-  </link>
-  <joint name="joint_sr_23" type="revolute">
-    <origin xyz="-0.12582 -0.098839 0" rpy="0 0 -2.4757"/><parent link="link_sr_13"/><child link="link_sr_23"/>
-    <axis xyz="0 0 1"/><limit lower="-3.14" upper="3.14" effort="10" velocity="10"/>
-  </joint>
-
-  <link name="link_sr_14">
-    <inertial><origin xyz="-0.06 -0.05 -0.005" rpy="0 0 0"/><mass value="0.06"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0002"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_11.STL"/></geometry><material name="grey"/></visual>
-    <collision><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_11.STL"/></geometry></collision>
-  </link>
-  <joint name="joint_sr_14" type="continuous">
-    <origin xyz="-0.11 -0.135 0.1175" rpy="-1.5708 0 -3.14159"/><parent link="base_link"/><child link="link_sr_14"/>
-    <axis xyz="0 0 1"/>
-  </joint>
-
-  <link name="link_sr_24">
-    <inertial><origin xyz="-0.01 0.09 0.003" rpy="0 0 0"/><mass value="0.08"/><inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0003"/></inertial>
-    <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="${mesh_dir}/link_sr_21.STL"/></geometry><material name="grey"/></visual>
-  </link>
-  <joint name="joint_sr_24" type="revolute">
-    <origin xyz="-0.12582 -0.098839 0" rpy="0 0 -2.4757"/><parent link="link_sr_14"/><child link="link_sr_24"/>
-    <axis xyz="0 0 1"/><limit lower="-3.14" upper="3.14" effort="10" velocity="10"/>
+  <joint name="joint_suction" type="fixed">
+    <origin xyz="0.05 0 0" rpy="0 0 0"/>
+    <parent link="link_5"/><child link="suction_cup"/>
   </joint>
 
   <!-- ============================== -->
@@ -349,44 +138,28 @@
       <param name="calculate_dynamics">true</param>
     </hardware>
 
-    <joint name="joint_1">
-      <command_interface name="position"><param name="min">0</param><param name="max">0.25</param></command_interface>
+    <joint name="joint_0">
+      <command_interface name="position"><param name="min">-3.14</param><param name="max">3.14</param></command_interface>
       <command_interface name="velocity"/>
-      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="position"><param name="initial_value">1.5708</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="joint_1">
+      <command_interface name="position"><param name="min">0</param><param name="max">3.14</param></command_interface>
+      <command_interface name="velocity"/>
+      <state_interface name="position"><param name="initial_value">1.5708</param></state_interface>
       <state_interface name="velocity"/>
     </joint>
     <joint name="joint_2">
-      <command_interface name="position"><param name="min">-3.14</param><param name="max">3.14</param></command_interface>
+      <command_interface name="position"><param name="min">-1.57</param><param name="max">1.57</param></command_interface>
       <command_interface name="velocity"/>
       <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
       <state_interface name="velocity"/>
     </joint>
     <joint name="joint_3">
-      <command_interface name="position"><param name="min">0</param><param name="max">3.14</param></command_interface>
-      <command_interface name="velocity"/>
-      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-      <state_interface name="velocity"/>
-    </joint>
-    <joint name="joint_4">
       <command_interface name="position"><param name="min">-1.57</param><param name="max">1.57</param></command_interface>
       <command_interface name="velocity"/>
       <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-      <state_interface name="velocity"/>
-    </joint>
-    <joint name="joint_5">
-      <command_interface name="position"><param name="min">-1.57</param><param name="max">1.57</param></command_interface>
-      <command_interface name="velocity"/>
-      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
-      <state_interface name="velocity"/>
-    </joint>
-    <joint name="joint_gripper1">
-      <command_interface name="position"/>
-      <state_interface name="position"><param name="initial_value">-0.02</param></state_interface>
-      <state_interface name="velocity"/>
-    </joint>
-    <joint name="joint_gripper2">
-      <command_interface name="position"/>
-      <state_interface name="position"><param name="initial_value">0.02</param></state_interface>
       <state_interface name="velocity"/>
     </joint>
   </ros2_control>

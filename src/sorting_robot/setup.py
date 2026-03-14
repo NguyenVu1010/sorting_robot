@@ -36,7 +36,6 @@ setup(
             'product_manager_node = sorting_robot.simulation.product_manager_node:main',
             'scene_builder_node = sorting_robot.simulation.scene_builder_node:main',
             'velocity_kinematics_node = sorting_robot.control.velocity_kinematics_node:main',
-            'gripper_controller_node = sorting_robot.control.gripper_controller_node:main',
             'pick_place_executor = sorting_robot.control.pick_place_executor:main',
             'sorting_logic_node = sorting_robot.control.sorting_logic_node:main',
             'attached_object_manager = sorting_robot.control.attached_object_manager:main',

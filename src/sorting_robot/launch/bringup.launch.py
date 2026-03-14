@@ -136,20 +136,9 @@ def generate_launch_description() -> LaunchDescription:
         output='screen',
     )
 
-    gripper_spawner = Node(
-        package='controller_manager',
-        executable='spawner',
-        arguments=[
-            'gripper_controller',
-            '--controller-manager', '/controller_manager',
-            '--controller-manager-timeout', '10',
-        ],
-        output='screen',
-    )
-
     actions.append(TimerAction(
         period=1.0,
-        actions=[control_node, jsb_spawner, jtc_spawner, gripper_spawner],
+        actions=[control_node, jsb_spawner, jtc_spawner],
     ))
 
     # ── 3. Simulation lifecycle nodes (t=3s) ───────────────────────────
@@ -314,12 +303,19 @@ def generate_launch_description() -> LaunchDescription:
             description_pkg, 'config', 'ompl_planning.yaml'
         )
         with open(ompl_planning_yaml_path, 'r') as f:
-            ompl_planning_config = {
-                'move_group': {
-                    'planning_plugin': 'ompl_interface/OMPLPlanner',
-                },
-            }
-            ompl_planning_config.update(yaml.safe_load(f))
+            ompl_yaml = yaml.safe_load(f)
+        ompl_planning_config = {
+            'move_group': {
+                'planning_plugin': ompl_yaml.pop(
+                    'planning_plugin', 'ompl_interface/OMPLPlanner'
+                ),
+                'request_adapters': ompl_yaml.pop('request_adapters', ''),
+                'start_state_max_bounds_error': ompl_yaml.pop(
+                    'start_state_max_bounds_error', 0.5
+                ),
+            },
+        }
+        ompl_planning_config.update(ompl_yaml)
 
         joint_limits_yaml_path = os.path.join(
             description_pkg, 'config', 'joint_limits.yaml'
@@ -360,6 +356,7 @@ def generate_launch_description() -> LaunchDescription:
                     'moveit_controller_manager':
                         'moveit_simple_controller_manager/'
                         'MoveItSimpleControllerManager',
+                    'jiggle_fraction': 0.1,
                 },
             ],
             condition=IfCondition(use_moveit),
@@ -379,14 +376,6 @@ def generate_launch_description() -> LaunchDescription:
         package='sorting_robot',
         executable='velocity_kinematics_node',
         name='velocity_kinematics_node',
-        parameters=[control_yaml],
-        output='screen',
-    )
-
-    gripper_controller_node = Node(
-        package='sorting_robot',
-        executable='gripper_controller_node',
-        name='gripper_controller_node',
         parameters=[control_yaml],
         output='screen',
     )
@@ -426,7 +415,6 @@ def generate_launch_description() -> LaunchDescription:
         period=6.0,
         actions=[
             velocity_kinematics_node,
-            gripper_controller_node,
             pick_place_executor,
             sorting_logic_node,
             attached_object_manager,

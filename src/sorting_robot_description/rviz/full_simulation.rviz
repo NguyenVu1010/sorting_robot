@@ -60,7 +60,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /conveyor/markers
+        Value: /sorting_robot_simulation/conveyor_markers
     - Class: rviz_default_plugins/MarkerArray
       Name: Product Markers
       Enabled: true
@@ -70,7 +70,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /product_manager/markers
+        Value: /sorting_robot_simulation/product_markers
     - Class: rviz_default_plugins/MarkerArray
       Name: Scene Markers
       Enabled: true
@@ -80,7 +80,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /scene/markers
+        Value: /sorting_robot_simulation/scene_markers
     - Class: rviz_default_plugins/InteractiveMarkers
       Name: Interactive Markers
       Enabled: true
@@ -97,7 +97,7 @@ Visualization Manager:
       Planning Scene Topic: /monitored_planning_scene
       Robot Description: robot_description
       Planning Request:
-        Planning Group: arm
+        Planning Group: sorting_arm
         Interactive Marker Size: 0
         Query Start State: false
         Query Goal State: true
