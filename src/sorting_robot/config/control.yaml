@@ -24,6 +24,10 @@ sorting_logic_node:
     idle_check_rate: 2.0
     bin_a_position: [0.0, 0.25, 0.13]
     bin_b_position: [0.0, -0.25, 0.13]
+    bin_a_size: [0.12, 0.12, 0.10]
+    bin_b_size: [0.12, 0.12, 0.10]
+    bin_a_center: [0.0, 0.25, 0.10]
+    bin_b_center: [0.0, -0.25, 0.10]
     default_conveyor_speed: 0.01
 
 pick_place_executor:

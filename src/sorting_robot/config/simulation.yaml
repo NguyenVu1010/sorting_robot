@@ -7,6 +7,7 @@ conveyor_simulation_node:
     belt_length: 0.6
     belt_width: 0.15
     belt_height: 0.02
+    base_height: 0.03
     default_speed: 0.01
     max_speed: 0.05
     publish_rate: 30.0
@@ -17,12 +18,13 @@ product_manager_node:
     auto_spawn: true
     max_products_on_conveyor: 1
     conveyor_x: 0.28
+    conveyor_z: 0.10
     spawn_y: -0.25
     fall_off_y: 0.25
     pick_zone_y_min: -0.05
     pick_zone_y_max: 0.05
     pick_zone_tolerance: 0.05
-    product_z_offset: 0.03
+    belt_height: 0.02
     available_types:
       - "red_cube"
       - "blue_cube"

@@ -320,8 +320,11 @@ class PickPlaceExecutor(Node):
             primitive.type = SolidPrimitive.BOX
             primitive.dimensions = [size, size, size]
 
-        # Object attached at tip origin
+        # Object center hangs below the suction cup tip.
+        # In the suction_cup frame the X-axis points along the arm
+        # (downward when picking), so offset +x = size/2.
         attach_pose = Pose()
+        attach_pose.position.x = size / 2.0
         attach_pose.orientation.w = 1.0
         co.primitives = [primitive]
         co.primitive_poses = [attach_pose]
@@ -509,6 +512,8 @@ class PickPlaceExecutor(Node):
         product_id = request.product_id
         pick_pose = request.pick_pose
         place_pose = request.place_pose
+        product_size = request.product_size if request.product_size > 0 else 0.05
+        product_shape = request.product_shape or 'cube'
 
         self.get_logger().info(
             f'Pick/place {product_id}: '
@@ -519,12 +524,6 @@ class PickPlaceExecutor(Node):
             f'{place_pose.position.y:.3f},'
             f'{place_pose.position.z:.3f})'
         )
-
-        if self._moveit2 is None:
-            result.success = False
-            result.message = 'MoveIt2 not available'
-            goal_handle.abort()
-            return result
 
         try:
             # Compute IK for pick: approach (above) and contact
@@ -558,7 +557,7 @@ class PickPlaceExecutor(Node):
 
             # Phase 3: Attach (suction on)
             self._publish_feedback(goal_handle, 'attaching', 0.30)
-            self._attach_object(product_id, 0.03, 'cube')
+            self._attach_object(product_id, product_size, product_shape)
             time.sleep(0.3)
 
             # Phase 4: Retreat upward with product

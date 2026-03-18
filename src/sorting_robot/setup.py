@@ -40,6 +40,7 @@ setup(
             'sorting_logic_node = sorting_robot.control.sorting_logic_node:main',
             'attached_object_manager = sorting_robot.control.attached_object_manager:main',
             'classify_product_node = sorting_robot.control.classify_product_node:main',
+            'placed_objects_manager = sorting_robot.control.placed_objects_manager:main',
         ],
     },
 )

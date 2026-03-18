@@ -81,6 +81,16 @@ Visualization Manager:
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /sorting_robot_simulation/scene_markers
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Placed Objects
+      Enabled: true
+      Value: true
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /sorting_robot_control/placed_object_markers
     - Class: rviz_default_plugins/InteractiveMarkers
       Name: Interactive Markers
       Enabled: true
@@ -105,6 +115,18 @@ Visualization Manager:
         Goal State Color: 250; 128; 0
         Start State Alpha: 1
         Goal State Alpha: 1
+      Planning Scene Robot:
+        Robot Alpha: 1
+        Show Robot Collision: false
+        Show Robot Visual: true
+        Links:
+          All Links Enabled: true
+      Scene Robot:
+        Robot Alpha: 0.5
+        Show Robot Collision: false
+        Show Robot Visual: true
+        Links:
+          All Links Enabled: true
       Planned Path:
         Color Enabled: false
         Interrupt Display: false
@@ -168,6 +190,10 @@ Visualization Manager:
     Saved: ~
 Window Geometry:
   Displays:
+    collapsed: false
+  MotionPlanning:
+    collapsed: false
+  MotionPlanning - Slider:
     collapsed: false
   Height: 900
   Width: 1440

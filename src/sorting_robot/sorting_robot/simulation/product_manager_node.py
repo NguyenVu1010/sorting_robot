@@ -56,11 +56,12 @@ class ProductManagerNode(LifecycleNode):
         self.declare_parameter('pick_zone_y_min', -0.05)
         self.declare_parameter('pick_zone_y_max', 0.05)
         self.declare_parameter('pick_zone_tolerance', 0.05)
-        self.declare_parameter('product_z_offset', 0.03)
+        self.declare_parameter('belt_height', 0.02)
         self.declare_parameter(
             'available_types',
             ['red_cube', 'blue_cube', 'green_cylinder', 'yellow_cylinder'],
         )
+        self.declare_parameter('conveyor_z', 0.10)
         self.declare_parameter('publish_rate', 30.0)
 
         self._products: Dict[str, Product] = {}
@@ -68,7 +69,6 @@ class ProductManagerNode(LifecycleNode):
         self._next_marker_id: int = 0
         self._announced_products: set = set()
         self._conveyor_speed: float = 0.0
-        self._conveyor_z: float = 0.10
         self._registry = ProductTypeRegistry()
         self._timer: Timer | None = None
         self._spawn_timer: Timer | None = None
@@ -112,8 +112,11 @@ class ProductManagerNode(LifecycleNode):
         self._pick_zone_tolerance = self.get_parameter(
             'pick_zone_tolerance'
         ).get_parameter_value().double_value
-        self._product_z_offset = self.get_parameter(
-            'product_z_offset'
+        self._belt_height = self.get_parameter(
+            'belt_height'
+        ).get_parameter_value().double_value
+        self._conveyor_z = self.get_parameter(
+            'conveyor_z'
         ).get_parameter_value().double_value
         self._available_types = self.get_parameter(
             'available_types'
@@ -264,10 +267,12 @@ class ProductManagerNode(LifecycleNode):
         product.assigned_bin = ''
 
         # Spawn at start of conveyor (Y = spawn_y, X = conveyor_x)
+        # Product center Z = belt top surface + half product size
+        belt_surface_z = self._conveyor_z + self._belt_height / 2.0
         product.pose = Pose()
         product.pose.position.x = self._conveyor_x
         product.pose.position.y = self._spawn_y
-        product.pose.position.z = self._conveyor_z + self._product_z_offset
+        product.pose.position.z = belt_surface_z + size / 2.0
         product.pose.orientation.w = 1.0
 
         self._products[product_id] = product
@@ -368,8 +373,14 @@ class ProductManagerNode(LifecycleNode):
         msg.header = Header()
         msg.header.stamp = self.get_clock().now().to_msg()
         msg.product = product
+        # Pick pose targets the top surface of the product so the suction
+        # cup makes contact there, not at the product center.
         msg.pick_pose = Pose()
-        msg.pick_pose.position = product.pose.position
+        msg.pick_pose.position.x = product.pose.position.x
+        msg.pick_pose.position.y = product.pose.position.y
+        msg.pick_pose.position.z = (
+            product.pose.position.z + product.size / 2.0
+        )
         msg.pick_pose.orientation.x = 1.0  # Point down
         msg.pick_pose.orientation.y = 0.0
         msg.pick_pose.orientation.z = 0.0
@@ -499,6 +510,7 @@ class ProductManagerNode(LifecycleNode):
         response.message = 'OK'
         response.product = self._products[pid]
         return response
+
 
 
 def main(args: list = None) -> None:

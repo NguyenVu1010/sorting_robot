@@ -21,9 +21,11 @@ from rclpy.node import Node
 from geometry_msgs.msg import Pose
 from sorting_robot_msgs.action import MoveToNamedPose, PickPlace
 from sorting_robot_msgs.msg import ProductReady, SortingState
+from geometry_msgs.msg import Vector3
 from sorting_robot_msgs.srv import (
     ClassifyProduct,
     GetProductInfo,
+    PlaceInBin,
     RemoveProduct,
     SetConveyorSpeed,
 )
@@ -61,6 +63,10 @@ class SortingLogicNode(Node):
         self.declare_parameter('idle_check_rate', 2.0)
         self.declare_parameter('bin_a_position', [0.0, 0.3, 0.22])
         self.declare_parameter('bin_b_position', [0.0, -0.3, 0.22])
+        self.declare_parameter('bin_a_size', [0.12, 0.12, 0.10])
+        self.declare_parameter('bin_b_size', [0.12, 0.12, 0.10])
+        self.declare_parameter('bin_a_center', [0.0, 0.25, 0.10])
+        self.declare_parameter('bin_b_center', [0.0, -0.25, 0.10])
         self.declare_parameter('default_conveyor_speed', 0.01)
 
         # Read parameters
@@ -79,6 +85,22 @@ class SortingLogicNode(Node):
             ).get_parameter_value().double_array_value,
             'bin_b': self.get_parameter(
                 'bin_b_position'
+            ).get_parameter_value().double_array_value,
+        }
+        self._bin_sizes = {
+            'bin_a': self.get_parameter(
+                'bin_a_size'
+            ).get_parameter_value().double_array_value,
+            'bin_b': self.get_parameter(
+                'bin_b_size'
+            ).get_parameter_value().double_array_value,
+        }
+        self._bin_centers = {
+            'bin_a': self.get_parameter(
+                'bin_a_center'
+            ).get_parameter_value().double_array_value,
+            'bin_b': self.get_parameter(
+                'bin_b_center'
             ).get_parameter_value().double_array_value,
         }
         self._default_conveyor_speed = self.get_parameter(
@@ -126,6 +148,11 @@ class SortingLogicNode(Node):
         self._remove_product_client = self.create_client(
             RemoveProduct,
             '/sorting_robot_simulation/remove_product',
+            callback_group=self._callback_group,
+        )
+        self._place_in_bin_client = self.create_client(
+            PlaceInBin,
+            '/sorting_robot_control/place_object_in_scene',
             callback_group=self._callback_group,
         )
 
@@ -227,6 +254,60 @@ class SortingLogicNode(Node):
         except Exception as e:
             self.get_logger().warn(f'Product removal error: {e}')
 
+    # ── Place in bin ────────────────────────────────────────────────
+
+    def _place_product_in_bin(
+        self, product_id: str, bin_id: str,
+    ) -> None:
+        """Move a product into its assigned bin.
+
+        Args:
+            product_id: ID of the product to place.
+            bin_id: Target bin identifier.
+        """
+        if not self._place_in_bin_client.wait_for_service(timeout_sec=1.0):
+            self.get_logger().warn('PlaceInBin service not available')
+            return
+
+        bin_pos = self._bin_centers.get(bin_id, [0.0, 0.0, 0.10])
+        bin_sz = self._bin_sizes.get(bin_id, [0.12, 0.12, 0.10])
+
+        request = PlaceInBin.Request()
+        request.product_id = product_id
+        request.bin_id = bin_id
+        request.bin_pose = Pose()
+        request.bin_pose.position.x = bin_pos[0]
+        request.bin_pose.position.y = bin_pos[1]
+        request.bin_pose.position.z = bin_pos[2]
+        request.bin_pose.orientation.w = 1.0
+        request.bin_size = Vector3(
+            x=bin_sz[0], y=bin_sz[1], z=bin_sz[2],
+        )
+        # Pass product info so it can be re-created in the bin
+        request.product_type = self._current_product_type
+        request.product_color = self._current_product_color
+        request.product_shape = self._current_product_shape
+        request.product_size = self._current_product_size
+        future = self._place_in_bin_client.call_async(request)
+        future.add_done_callback(self._on_product_placed)
+
+    def _on_product_placed(self, future) -> None:
+        """Handle PlaceInBin response.
+
+        Args:
+            future: Future with PlaceInBin response.
+        """
+        try:
+            result = future.result()
+            if result.success:
+                self.get_logger().info(f'Product placed: {result.message}')
+            else:
+                self.get_logger().warn(
+                    f'Place in bin failed: {result.message}'
+                )
+        except Exception as e:
+            self.get_logger().warn(f'Place in bin error: {e}')
+
     # ── FSM core ──────────────────────────────────────────────────────
 
     def _set_state(self, new_state: State) -> None:
@@ -325,6 +406,12 @@ class SortingLogicNode(Node):
                 self._reset_to_idle()
                 return
 
+            # Store product info for use in pick/place goal and bin placement
+            self._current_product_size = result.product.size
+            self._current_product_shape = result.product.shape
+            self._current_product_color = result.product.color
+            self._current_product_type = result.product.type
+
             classify_request = ClassifyProduct.Request()
             classify_request.product = result.product
             classify_future = self._classify_client.call_async(
@@ -371,6 +458,10 @@ class SortingLogicNode(Node):
 
         self._set_state(State.PICKING)
 
+        # Remove product marker from conveyor before pick starts
+        if self._current_product_id:
+            self._remove_product(self._current_product_id)
+
         if not self._pick_place_client.wait_for_server(timeout_sec=5.0):
             self.get_logger().error('PickPlace action server not available')
             self._reset_to_idle()
@@ -391,6 +482,12 @@ class SortingLogicNode(Node):
         place_pose.orientation.w = 0.0
         goal.place_pose = place_pose
         goal.bin_id = self._assigned_bin
+        goal.product_size = getattr(
+            self, '_current_product_size', 0.05
+        )
+        goal.product_shape = getattr(
+            self, '_current_product_shape', 'cube'
+        )
 
         self.get_logger().info(
             f'Sending pick_place goal: product={goal.product_id} '
@@ -446,9 +543,11 @@ class SortingLogicNode(Node):
                 self.get_logger().info(
                     f'PickPlace completed in {result.total_time:.1f}s'
                 )
-                # Remove picked product from simulation
-                if self._current_product_id:
-                    self._remove_product(self._current_product_id)
+                # Place product in its assigned bin (stays visible)
+                if self._current_product_id and self._assigned_bin:
+                    self._place_product_in_bin(
+                        self._current_product_id, self._assigned_bin
+                    )
                 self._return_home()
             else:
                 self.get_logger().error(
@@ -503,6 +602,10 @@ class SortingLogicNode(Node):
         self._current_product_id = None
         self._current_product_ready = None
         self._assigned_bin = None
+        self._current_product_size = 0.05
+        self._current_product_shape = 'cube'
+        self._current_product_color = ''
+        self._current_product_type = ''
         self._classifying_in_progress = False
         self._start_conveyor()
         self._set_state(State.IDLE)

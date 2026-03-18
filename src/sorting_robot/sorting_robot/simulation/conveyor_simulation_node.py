@@ -41,6 +41,7 @@ class ConveyorSimulationNode(LifecycleNode):
         self.declare_parameter('belt_length', 1.0)
         self.declare_parameter('belt_width', 0.3)
         self.declare_parameter('belt_height', 0.02)
+        self.declare_parameter('base_height', 0.03)
         self.declare_parameter('default_speed', 0.05)
         self.declare_parameter('max_speed', 0.2)
         self.declare_parameter('publish_rate', 30.0)
@@ -82,6 +83,9 @@ class ConveyorSimulationNode(LifecycleNode):
         ).get_parameter_value().double_value
         self._belt_height = self.get_parameter(
             'belt_height'
+        ).get_parameter_value().double_value
+        self._base_height = self.get_parameter(
+            'base_height'
         ).get_parameter_value().double_value
         self._default_speed = self.get_parameter(
             'default_speed'
@@ -148,15 +152,16 @@ class ConveyorSimulationNode(LifecycleNode):
         if self._timer is not None:
             self._timer.reset()
 
-        # Publish initial markers
-        markers = create_conveyor_markers(
+        # Pre-build conveyor markers (static geometry, reused each publish)
+        self._conveyor_markers = create_conveyor_markers(
             self._belt_length,
             self._belt_width,
             self._belt_height,
             self._conveyor_pose,
             self._parent_frame,
+            base_height=self._base_height,
         )
-        self._marker_pub.publish(markers)
+        self._marker_pub.publish(self._conveyor_markers)
 
         return super().on_activate(state)
 
@@ -204,7 +209,7 @@ class ConveyorSimulationNode(LifecycleNode):
         self._tf_broadcaster.sendTransform(t)
 
     def _timer_callback(self) -> None:
-        """Publish conveyor state at configured rate."""
+        """Publish conveyor state and periodically republish markers."""
         msg = ConveyorState()
         msg.header = Header()
         msg.header.stamp = self.get_clock().now().to_msg()
@@ -215,6 +220,17 @@ class ConveyorSimulationNode(LifecycleNode):
         msg.is_running = self._is_running
         msg.product_count = self._product_count
         self._state_pub.publish(msg)
+
+        # Republish conveyor markers at ~1 Hz so late-joining
+        # subscribers (e.g. RViz) can see the static geometry.
+        self._marker_tick = getattr(self, '_marker_tick', 0) + 1
+        publish_rate = self.get_parameter(
+            'publish_rate'
+        ).get_parameter_value().double_value
+        if self._marker_tick >= int(publish_rate):
+            self._marker_tick = 0
+            if hasattr(self, '_conveyor_markers'):
+                self._marker_pub.publish(self._conveyor_markers)
 
     def _set_speed_callback(
         self,

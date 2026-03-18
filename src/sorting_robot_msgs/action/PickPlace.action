@@ -3,6 +3,8 @@ string product_id
 geometry_msgs/Pose pick_pose
 geometry_msgs/Pose place_pose
 string bin_id
+float64 product_size           # Product size in meters
+string product_shape            # Product shape (cube, cylinder, sphere)
 ---
 # Result
 bool success

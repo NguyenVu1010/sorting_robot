@@ -331,6 +331,30 @@ def generate_launch_description() -> LaunchDescription:
         with open(moveit_controllers_yaml_path, 'r') as f:
             moveit_controllers_config = yaml.safe_load(f)
 
+        trajectory_execution_config = {
+            'moveit_manage_controllers': True,
+            'trajectory_execution.allowed_execution_duration_scaling': 1.2,
+            'trajectory_execution.allowed_goal_duration_margin': 0.5,
+            'trajectory_execution.allowed_start_tolerance': 0.01,
+            'trajectory_execution.execution_duration_monitoring': True,
+        }
+
+        planning_scene_monitor_config = {
+            'planning_scene_monitor_options.name': 'planning_scene_monitor',
+            'planning_scene_monitor_options.robot_description':
+                'robot_description',
+            'planning_scene_monitor_options.joint_state_topic':
+                '/joint_states',
+            'planning_scene_monitor_options.attached_collision_object_topic':
+                '/attached_collision_object',
+            'planning_scene_monitor_options.publish_planning_scene_topic':
+                '/monitored_planning_scene',
+            'planning_scene_monitor_options.monitored_planning_scene_topic':
+                '/monitored_planning_scene',
+            'planning_scene_monitor_options.wait_for_initial_state_timeout':
+                10.0,
+        }
+
         move_group_node = Node(
             package='moveit_ros_move_group',
             executable='move_group',
@@ -342,6 +366,8 @@ def generate_launch_description() -> LaunchDescription:
                 ompl_planning_config,
                 joint_limits_config,
                 moveit_controllers_config,
+                trajectory_execution_config,
+                planning_scene_monitor_config,
                 {
                     'use_sim_time': False,
                     'publish_robot_description_semantic': True,
@@ -411,6 +437,13 @@ def generate_launch_description() -> LaunchDescription:
         output='screen',
     )
 
+    placed_objects_manager = Node(
+        package='sorting_robot',
+        executable='placed_objects_manager',
+        name='placed_objects_manager',
+        output='screen',
+    )
+
     actions.append(TimerAction(
         period=6.0,
         actions=[
@@ -419,6 +452,7 @@ def generate_launch_description() -> LaunchDescription:
             sorting_logic_node,
             attached_object_manager,
             classify_product_node,
+            placed_objects_manager,
         ],
     ))
 

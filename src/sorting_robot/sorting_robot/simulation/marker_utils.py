@@ -225,23 +225,59 @@ def _yaw_quaternion(yaw: float) -> Quaternion:
     return q
 
 
+def _mesh_orientation() -> Quaternion:
+    """Return the quaternion for RPY(90, 0, 90) degrees.
+
+    This rotation maps the SolidWorks conveyor mesh axes to our world frame:
+    mesh-X (length) -> world-Y, mesh-Y (height) -> world-Z,
+    mesh-Z (width) -> world-X.
+
+    Returns:
+        Quaternion for (0.5, 0.5, 0.5, 0.5).
+    """
+    return Quaternion(x=0.5, y=0.5, z=0.5, w=0.5)
+
+
+# Original mesh bounding boxes (meters, from SolidWorks export)
+_BASE_MESH_X = 6.0     # length
+_BASE_MESH_Y = 1.0     # height
+_BASE_MESH_Z = 0.9     # width
+_BASE_MESH_Z_MIN = -0.6  # min Z in mesh frame
+_BASE_MESH_Z_MAX = 0.3   # max Z in mesh frame
+_BASE_MESH_Y_MAX = 0.5   # max Y in mesh frame (top of structure)
+
+_BELT_MESH_X = 5.68    # length
+_BELT_MESH_Y = 0.01    # thickness
+_BELT_MESH_Z = 1.0     # width
+_BELT_MESH_X_CENTER = 5.68 / 2.0  # mesh X center offset (origin at X=0)
+_BELT_MESH_Y_CENTER = 0.01 / 2.0  # mesh Y center offset (origin at Y=0)
+
+
 def create_conveyor_markers(
     length: float,
     width: float,
     height: float,
     pose: Pose,
     frame_id: str = 'world',
+    base_height: float = 0.03,
 ) -> MarkerArray:
-    """Create markers representing a conveyor belt running along Y-axis.
+    """Create markers for a conveyor belt using imported 3D mesh models.
 
-    The conveyor belt is oriented along the Y-axis with legs and side rails.
+    Uses two separate mesh files from the sorting_robot_description package:
+    - **conveyor_belt.STL**: the sliding belt surface where products travel.
+    - **conveyor_base.STL**: the structural frame (legs, rollers, frame).
+
+    The meshes originate from a SolidWorks model and are scaled non-uniformly
+    to match the target conveyor dimensions.  A rotation of RPY(90, 0, 90)
+    degrees maps the mesh axes to our world frame convention (belt along Y).
 
     Args:
         length: Conveyor length in meters (along Y-axis).
         width: Conveyor width in meters (along X-axis).
         height: Conveyor belt thickness in meters.
-        pose: Conveyor center pose.
+        pose: Conveyor center pose (center of belt surface).
         frame_id: Reference frame.
+        base_height: Unused (base height is derived from the mesh geometry).
 
     Returns:
         MarkerArray with conveyor visualization.
@@ -250,75 +286,85 @@ def create_conveyor_markers(
     cx = pose.position.x
     cy = pose.position.y
     cz = pose.position.z
+    mesh_quat = _mesh_orientation()
 
-    # Belt surface (long axis along Y)
+    # ── Belt surface mesh (sliding section) ───────────────────────────
+    # Scale factors map mesh coords to target dimensions.
+    belt_sx = length / _BELT_MESH_X    # mesh X -> world Y (length)
+    belt_sy = height / _BELT_MESH_Y    # mesh Y -> world Z (thickness)
+    belt_sz = width / _BELT_MESH_Z     # mesh Z -> world X (width)
+
+    # Mesh origin is at corner (X=0, Y=0, Z=-0.5), so center offsets:
+    #   world Y offset = mesh X center * sx
+    #   world Z offset = mesh Y center * sy
     belt_pose = Pose()
     belt_pose.position.x = cx
-    belt_pose.position.y = cy
-    belt_pose.position.z = cz
-    belt_pose.orientation.w = 1.0
-    belt = create_box_marker(
-        marker_id=0,
-        ns='conveyor',
-        pose=belt_pose,
-        scale=Vector3(x=width, y=length, z=height),
-        color=COLORS['dark_grey'],
-        frame_id=frame_id,
+    belt_pose.position.y = cy - _BELT_MESH_X_CENTER * belt_sx
+    belt_pose.position.z = cz - _BELT_MESH_Y_CENTER * belt_sy
+    belt_pose.orientation = mesh_quat
+
+    belt = Marker()
+    belt.header = Header(frame_id=frame_id)
+    belt.ns = 'conveyor_belt'
+    belt.id = 0
+    belt.type = Marker.MESH_RESOURCE
+    belt.action = Marker.ADD
+    belt.mesh_resource = (
+        'package://sorting_robot_description/meshes/conveyor_belt.STL'
     )
+    belt.pose = belt_pose
+    belt.scale = Vector3(x=belt_sx, y=belt_sy, z=belt_sz)
+    belt.color = ColorRGBA(r=0.15, g=0.15, b=0.15, a=1.0)
+    belt.mesh_use_embedded_materials = False
+    belt.lifetime = Duration(sec=0)
     markers.markers.append(belt)
 
-    # Side rails (along Y, on both sides of belt in X)
-    for i, x_offset in enumerate([width / 2.0 + 0.01, -width / 2.0 - 0.01]):
-        rail_pose = Pose()
-        rail_pose.position.x = cx + x_offset
-        rail_pose.position.y = cy
-        rail_pose.position.z = cz + height
-        rail_pose.orientation.w = 1.0
-        rail = create_box_marker(
-            marker_id=1 + i,
-            ns='conveyor',
-            pose=rail_pose,
-            scale=Vector3(x=0.01, y=length, z=height * 2.0),
-            color=COLORS['silver'],
-            frame_id=frame_id,
-        )
-        markers.markers.append(rail)
+    # ── Base frame mesh (support structure) ───────────────────────────
+    base_sx = length / _BASE_MESH_X    # mesh X -> world Y (length)
+    base_sy = length / _BASE_MESH_X    # mesh Y -> world Z (height, uniform with length)
+    base_sz = width / _BASE_MESH_Z     # mesh Z -> world X (width)
 
-    # Support legs (4 legs at corners)
-    leg_height = cz - height / 2.0
-    if leg_height > 0.01:
-        leg_positions = [
-            (cx - width / 2.0, cy - length / 2.0 + 0.05),
-            (cx + width / 2.0, cy - length / 2.0 + 0.05),
-            (cx - width / 2.0, cy + length / 2.0 - 0.05),
-            (cx + width / 2.0, cy + length / 2.0 - 0.05),
-        ]
-        for i, (lx, ly) in enumerate(leg_positions):
-            leg_pose = Pose()
-            leg_pose.position.x = lx
-            leg_pose.position.y = ly
-            leg_pose.position.z = leg_height / 2.0
-            leg_pose.orientation.w = 1.0
-            leg = create_box_marker(
-                marker_id=3 + i,
-                ns='conveyor',
-                pose=leg_pose,
-                scale=Vector3(x=0.02, y=0.02, z=leg_height),
-                color=COLORS['silver'],
-                frame_id=frame_id,
-            )
-            markers.markers.append(leg)
+    # Mesh Z center is asymmetric (-0.6 to 0.3); compensate so width
+    # is centred on the conveyor X position.
+    mesh_z_center = (_BASE_MESH_Z_MIN + _BASE_MESH_Z_MAX) / 2.0
+    base_world_x_offset = mesh_z_center * base_sz
 
-    # Direction arrow (shows belt movement direction along +Y)
+    # Align base top (mesh Y max) with belt bottom.
+    belt_bottom = cz - height / 2.0
+    base_top_from_origin = _BASE_MESH_Y_MAX * base_sy
+
+    base_pose = Pose()
+    base_pose.position.x = cx - base_world_x_offset
+    base_pose.position.y = cy
+    base_pose.position.z = belt_bottom - base_top_from_origin
+    base_pose.orientation = mesh_quat
+
+    base = Marker()
+    base.header = Header(frame_id=frame_id)
+    base.ns = 'conveyor_base'
+    base.id = 0
+    base.type = Marker.MESH_RESOURCE
+    base.action = Marker.ADD
+    base.mesh_resource = (
+        'package://sorting_robot_description/meshes/conveyor_base.STL'
+    )
+    base.pose = base_pose
+    base.scale = Vector3(x=base_sx, y=base_sy, z=base_sz)
+    base.color = COLORS['silver']
+    base.mesh_use_embedded_materials = False
+    base.lifetime = Duration(sec=0)
+    markers.markers.append(base)
+
+    # ── Direction arrow (on belt surface, shows +Y movement) ──────────
     arrow_pose = Pose()
     arrow_pose.position.x = cx
     arrow_pose.position.y = cy
-    arrow_pose.position.z = cz + height + 0.005
+    arrow_pose.position.z = cz + height / 2.0 + 0.005
     arrow_pose.orientation = _yaw_quaternion(math.pi / 2.0)
     arrow = Marker()
     arrow.header = Header(frame_id=frame_id)
-    arrow.ns = 'conveyor'
-    arrow.id = 7
+    arrow.ns = 'conveyor_belt'
+    arrow.id = 1
     arrow.type = Marker.ARROW
     arrow.action = Marker.ADD
     arrow.pose = arrow_pose
@@ -463,45 +509,93 @@ def create_product_marker(
 def create_bin_markers(
     bins: List[Tuple[str, Pose, Vector3, str]],
     frame_id: str = 'world',
+    wall_thickness: float = 0.003,
 ) -> MarkerArray:
-    """Create markers for sorting bins.
+    """Create thin-walled open-top bin markers.
+
+    Each bin is rendered as 5 thin boxes: 1 bottom + 4 walls (no lid),
+    forming a realistic container that products can be placed into.
 
     Args:
         bins: List of (bin_id, pose, size, color_name) tuples.
+              pose is the bin center, size is outer dimensions.
         frame_id: Reference frame.
+        wall_thickness: Thickness of walls and bottom in meters.
 
     Returns:
         MarkerArray with bin visualizations.
     """
     markers = MarkerArray()
+    wt = wall_thickness
 
     for i, (bin_id, pose, size, color_name) in enumerate(bins):
         color = get_color(color_name)
-        color.a = 0.6  # Semi-transparent
+        color.a = 0.8
+        cx = pose.position.x
+        cy = pose.position.y
+        cz = pose.position.z
+        sx, sy, sz = size.x, size.y, size.z
+        base_id = i * 10  # 10 IDs per bin
 
-        bin_marker = create_box_marker(
-            marker_id=i * 2,
+        # Bottom plate
+        bottom_pose = Pose()
+        bottom_pose.position.x = cx
+        bottom_pose.position.y = cy
+        bottom_pose.position.z = cz - sz / 2.0 + wt / 2.0
+        bottom_pose.orientation.w = 1.0
+        markers.markers.append(create_box_marker(
+            marker_id=base_id,
             ns='bins',
-            pose=pose,
-            scale=size,
+            pose=bottom_pose,
+            scale=Vector3(x=sx, y=sy, z=wt),
             color=color,
             frame_id=frame_id,
-        )
-        markers.markers.append(bin_marker)
+        ))
 
-        # Label
+        # 4 walls: +X, -X, +Y, -Y
+        wall_h = sz - wt  # wall height (above bottom)
+        wall_z = cz - sz / 2.0 + wt + wall_h / 2.0
+        walls = [
+            # (+X wall) — along Y, at +X edge
+            (cx + sx / 2.0 - wt / 2.0, cy, wall_z,
+             Vector3(x=wt, y=sy, z=wall_h)),
+            # (-X wall) — along Y, at -X edge
+            (cx - sx / 2.0 + wt / 2.0, cy, wall_z,
+             Vector3(x=wt, y=sy, z=wall_h)),
+            # (+Y wall) — along X, at +Y edge
+            (cx, cy + sy / 2.0 - wt / 2.0, wall_z,
+             Vector3(x=sx - 2 * wt, y=wt, z=wall_h)),
+            # (-Y wall) — along X, at -Y edge
+            (cx, cy - sy / 2.0 + wt / 2.0, wall_z,
+             Vector3(x=sx - 2 * wt, y=wt, z=wall_h)),
+        ]
+        for j, (wx, wy, wz, wscale) in enumerate(walls):
+            wall_pose = Pose()
+            wall_pose.position.x = wx
+            wall_pose.position.y = wy
+            wall_pose.position.z = wz
+            wall_pose.orientation.w = 1.0
+            markers.markers.append(create_box_marker(
+                marker_id=base_id + 1 + j,
+                ns='bins',
+                pose=wall_pose,
+                scale=wscale,
+                color=color,
+                frame_id=frame_id,
+            ))
+
+        # Label above bin
         label_pose = Pose()
-        label_pose.position.x = pose.position.x
-        label_pose.position.y = pose.position.y
-        label_pose.position.z = pose.position.z + size.z / 2.0 + 0.05
-        label_pose.orientation = pose.orientation
-        label = create_text_marker(
-            marker_id=i * 2 + 1,
+        label_pose.position.x = cx
+        label_pose.position.y = cy
+        label_pose.position.z = cz + sz / 2.0 + 0.03
+        label_pose.orientation.w = 1.0
+        markers.markers.append(create_text_marker(
+            marker_id=base_id + 5,
             ns='bins',
             pose=label_pose,
             text=bin_id,
             frame_id=frame_id,
-        )
-        markers.markers.append(label)
+        ))
 
     return markers

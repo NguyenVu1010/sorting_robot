@@ -31,6 +31,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/SetGripperPosition.srv"
   "srv/ClassifyProduct.srv"
   "srv/GetSortingBins.srv"
+  "srv/PlaceInBin.srv"
   # Actions
   "action/PickPlace.action"
   "action/MoveToNamedPose.action"

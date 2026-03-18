@@ -230,14 +230,14 @@ class SceneBuilderNode(LifecycleNode):
             t.transform.rotation.w = 1.0
             transforms.append(t)
 
-        # Pick zone frame (center of conveyor pick zone, in front of robot)
+        # Pick zone frame (belt surface at conveyor pick zone)
         t = TransformStamped()
         t.header.stamp = now
         t.header.frame_id = 'world'
         t.child_frame_id = 'pick_zone_frame'
         t.transform.translation.x = 0.28
         t.transform.translation.y = 0.0
-        t.transform.translation.z = 0.13
+        t.transform.translation.z = 0.11
         t.transform.rotation.w = 1.0
         transforms.append(t)
 
