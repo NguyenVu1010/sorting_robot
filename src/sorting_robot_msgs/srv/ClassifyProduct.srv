@@ -1,7 +1,0 @@
-sorting_robot_msgs/Product product
----
-bool success
-string message
-string assigned_bin           # Which bin this product should go to
-string classification         # Classification result
-float64 confidence            # Classification confidence 0.0-1.0

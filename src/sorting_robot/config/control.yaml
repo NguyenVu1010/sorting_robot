@@ -1,51 +1,21 @@
-velocity_kinematics_node:
+sorting_controller_node:
   ros__parameters:
-    robot_description_topic: "/robot_description"
+    planning_group: "sorting_arm"
+    tip_link: "suction_cup"
     base_link: "world"
-    tip_link: "link_5"
     joint_names:
       - "joint_0"
       - "joint_1"
       - "joint_2"
       - "joint_3"
-    damping_factor: 0.01
-    max_linear_velocity: 0.5
-    max_angular_velocity: 1.0
-    publish_rate: 100.0
-    joint_velocity_limits: [2.0, 2.0, 2.0, 2.0]
-
-sorting_logic_node:
-  ros__parameters:
-    home_pose_name: "home"
-    pick_ready_pose_name: "pick_ready"
-    classification_timeout: 5.0
-    pick_place_timeout: 30.0
-    return_timeout: 15.0
-    idle_check_rate: 2.0
-    bin_a_position: [0.0, 0.25, 0.13]
-    bin_b_position: [0.0, -0.25, 0.13]
+    approach_height: 0.05
+    velocity_scaling: 0.3
+    acceleration_scaling: 0.3
+    planning_time: 5.0
+    touch_links:
+      - "link_5"
+      - "suction_cup"
     bin_a_size: [0.12, 0.12, 0.10]
     bin_b_size: [0.12, 0.12, 0.10]
     bin_a_center: [0.0, 0.25, 0.10]
     bin_b_center: [0.0, -0.25, 0.10]
-    default_conveyor_speed: 0.01
-
-pick_place_executor:
-  ros__parameters:
-    planning_group: "sorting_arm"
-    tip_link: "suction_cup"
-    approach_distance: 0.05
-    retreat_distance: 0.05
-    velocity_scaling: 0.2
-    acceleration_scaling: 0.2
-    planning_time: 5.0
-    max_retries: 3
-
-attached_object_manager:
-  ros__parameters:
-    planning_scene_topic: "/planning_scene"
-    attach_link: "suction_cup"
-    touch_links:
-      - "link_5"
-      - "suction_cup"
-    default_object_size: [0.03, 0.03, 0.03]

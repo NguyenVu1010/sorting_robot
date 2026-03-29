@@ -129,6 +129,136 @@
     <parent link="link_5"/><child link="suction_cup"/>
   </joint>
 
+  <!-- ====================================== -->
+  <!-- STATIC SCENE OBJECTS (fixed to world) -->
+  <!-- ====================================== -->
+
+  <!-- ROBOT BASE SUPPORT (pedestal between table and robot base) -->
+  <link name="base_support">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/unit_box.STL" scale="0.06 0.06 0.15"/></geometry>
+      <material name="grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.06 0.06 0.15"/></geometry>
+    </collision>
+  </link>
+  <joint name="base_support_joint" type="fixed">
+    <origin xyz="0 0 0.175" rpy="0 0 0"/>
+    <parent link="world"/><child link="base_support"/>
+  </joint>
+
+  <!-- TABLE (work surface) -->
+  <link name="table">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/unit_box.STL" scale="0.35 0.8 0.10"/></geometry>
+      <material name="brown"><color rgba="0.6 0.3 0.1 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.35 0.8 0.10"/></geometry>
+    </collision>
+  </link>
+  <joint name="table_joint" type="fixed">
+    <origin xyz="0.025 0.0 0.05" rpy="0 0 0"/>
+    <parent link="world"/><child link="table"/>
+  </joint>
+
+  <!-- CONVEYOR BELT (sliding surface) -->
+  <link name="conveyor_belt">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 1.5708"/>
+      <geometry><mesh filename="${mesh_dir}/conveyor_belt.STL" scale="0.105634 2.0 0.15"/></geometry>
+      <material name="belt_dark"><color rgba="0.15 0.15 0.15 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.15 0.6 0.02"/></geometry>
+    </collision>
+  </link>
+  <joint name="conveyor_belt_joint" type="fixed">
+    <origin xyz="0.28 -0.3 0.09" rpy="0 0 0"/>
+    <parent link="world"/><child link="conveyor_belt"/>
+  </joint>
+
+  <!-- CONVEYOR BASE (support structure) -->
+  <link name="conveyor_base">
+    <visual>
+      <origin xyz="0 0 0" rpy="1.5708 0 1.5708"/>
+      <geometry><mesh filename="${mesh_dir}/conveyor_base.STL" scale="0.1 0.1 0.166667"/></geometry>
+      <material name="silver"><color rgba="0.75 0.75 0.75 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.15 0.6 0.08"/></geometry>
+    </collision>
+  </link>
+  <joint name="conveyor_base_joint" type="fixed">
+    <origin xyz="0.305 0.0 0.04" rpy="0 0 0"/>
+    <parent link="world"/><child link="conveyor_base"/>
+  </joint>
+
+  <!-- BIN A (cubes bin, +Y side) -->
+  <link name="bin_a">
+    <visual>
+      <origin xyz="0 0 -0.05" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/Planogram_Bin.stl" scale="0.000632 0.000632 0.000667"/></geometry>
+      <material name="bin_green"><color rgba="0.2 0.8 0.3 0.8"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.12 0.12 0.10"/></geometry>
+    </collision>
+  </link>
+  <joint name="bin_a_joint" type="fixed">
+    <origin xyz="0.0 0.25 0.10" rpy="0 0 0"/>
+    <parent link="world"/><child link="bin_a"/>
+  </joint>
+
+  <!-- BIN B (cylinders bin, -Y side) -->
+  <link name="bin_b">
+    <visual>
+      <origin xyz="0 0 -0.05" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/Planogram_Bin.stl" scale="0.000632 0.000632 0.000667"/></geometry>
+      <material name="bin_orange"><color rgba="1.0 0.6 0.1 0.8"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.12 0.12 0.10"/></geometry>
+    </collision>
+  </link>
+  <joint name="bin_b_joint" type="fixed">
+    <origin xyz="0.0 -0.25 0.10" rpy="0 0 0"/>
+    <parent link="world"/><child link="bin_b"/>
+  </joint>
+
+  <!-- PROXIMITY SENSOR (far edge of belt, at pick zone) -->
+  <link name="proximity_sensor">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/proximity_sensor.STL"/></geometry>
+      <material name="sensor_dark"><color rgba="0.2 0.2 0.25 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.025" rpy="0 0 0"/>
+      <geometry><box size="0.018 0.022 0.05"/></geometry>
+    </collision>
+  </link>
+  <joint name="proximity_sensor_joint" type="fixed">
+    <origin xyz="0.36 0.0 0.11" rpy="0 0 0"/>
+    <parent link="world"/><child link="proximity_sensor"/>
+  </joint>
+
+  <!-- PICK ZONE (empty reference frame on belt surface) -->
+  <link name="pick_zone_frame"/>
+  <joint name="pick_zone_joint" type="fixed">
+    <origin xyz="0.28 0.0 0.11" rpy="0 0 0"/>
+    <parent link="world"/><child link="pick_zone_frame"/>
+  </joint>
+
   <!-- ============================== -->
   <!-- ROS 2 CONTROL (mock_components) -->
   <!-- ============================== -->

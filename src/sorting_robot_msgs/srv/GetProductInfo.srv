@@ -1,5 +1,0 @@
-string product_id
----
-bool success
-string message
-sorting_robot_msgs/Product product

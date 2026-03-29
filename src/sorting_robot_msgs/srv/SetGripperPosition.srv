@@ -1,5 +1,0 @@
-float64 position             # 0.0 = closed, 1.0 = fully open
----
-bool success
-string message
-float64 actual_position

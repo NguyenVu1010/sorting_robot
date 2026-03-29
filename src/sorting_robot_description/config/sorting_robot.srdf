@@ -35,7 +35,7 @@
         <joint name="joint_3" value="-0.35"/>
     </group_state>
 
-    <!-- Disable collisions between all link pairs (4-DOF arm) -->
+    <!-- Disable collisions between adjacent robot links -->
     <disable_collisions link1="world" link2="link_2" reason="Adjacent"/>
     <disable_collisions link1="link_2" link2="link_3" reason="Adjacent"/>
     <disable_collisions link1="link_2" link2="link_4" reason="Never"/>
@@ -47,4 +47,43 @@
     <disable_collisions link1="link_4" link2="link_5" reason="Adjacent"/>
     <disable_collisions link1="link_4" link2="suction_cup" reason="Never"/>
     <disable_collisions link1="link_5" link2="suction_cup" reason="Adjacent"/>
+
+    <!-- Disable collisions between all static scene objects (fixed to world) -->
+    <disable_collisions link1="world" link2="table" reason="Adjacent"/>
+    <disable_collisions link1="world" link2="conveyor_belt" reason="Adjacent"/>
+    <disable_collisions link1="world" link2="conveyor_base" reason="Adjacent"/>
+    <disable_collisions link1="world" link2="bin_a" reason="Adjacent"/>
+    <disable_collisions link1="world" link2="bin_b" reason="Adjacent"/>
+    <disable_collisions link1="world" link2="proximity_sensor" reason="Adjacent"/>
+    <disable_collisions link1="world" link2="pick_zone_frame" reason="Adjacent"/>
+    <disable_collisions link1="table" link2="conveyor_belt" reason="Never"/>
+    <disable_collisions link1="table" link2="conveyor_base" reason="Never"/>
+    <disable_collisions link1="table" link2="bin_a" reason="Never"/>
+    <disable_collisions link1="table" link2="bin_b" reason="Never"/>
+    <disable_collisions link1="table" link2="proximity_sensor" reason="Never"/>
+    <disable_collisions link1="table" link2="pick_zone_frame" reason="Never"/>
+    <disable_collisions link1="conveyor_belt" link2="conveyor_base" reason="Adjacent"/>
+    <disable_collisions link1="conveyor_belt" link2="bin_a" reason="Never"/>
+    <disable_collisions link1="conveyor_belt" link2="bin_b" reason="Never"/>
+    <disable_collisions link1="conveyor_belt" link2="proximity_sensor" reason="Adjacent"/>
+    <disable_collisions link1="conveyor_belt" link2="pick_zone_frame" reason="Adjacent"/>
+    <disable_collisions link1="conveyor_base" link2="bin_a" reason="Never"/>
+    <disable_collisions link1="conveyor_base" link2="bin_b" reason="Never"/>
+    <disable_collisions link1="conveyor_base" link2="proximity_sensor" reason="Never"/>
+    <disable_collisions link1="conveyor_base" link2="pick_zone_frame" reason="Never"/>
+    <disable_collisions link1="bin_a" link2="bin_b" reason="Never"/>
+    <disable_collisions link1="bin_a" link2="proximity_sensor" reason="Never"/>
+    <disable_collisions link1="bin_a" link2="pick_zone_frame" reason="Never"/>
+    <disable_collisions link1="bin_b" link2="proximity_sensor" reason="Never"/>
+    <disable_collisions link1="bin_b" link2="pick_zone_frame" reason="Never"/>
+    <disable_collisions link1="proximity_sensor" link2="pick_zone_frame" reason="Never"/>
+
+    <!-- Disable collisions between robot base and nearby scene objects -->
+    <disable_collisions link1="link_2" link2="table" reason="Never"/>
+    <disable_collisions link1="link_2" link2="conveyor_base" reason="Never"/>
+    <disable_collisions link1="link_2" link2="bin_a" reason="Never"/>
+    <disable_collisions link1="link_2" link2="bin_b" reason="Never"/>
+    <disable_collisions link1="link_2" link2="proximity_sensor" reason="Never"/>
+    <disable_collisions link1="link_2" link2="pick_zone_frame" reason="Never"/>
+    <disable_collisions link1="link_2" link2="conveyor_belt" reason="Never"/>
 </robot>

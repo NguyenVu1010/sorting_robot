@@ -1,5 +1,0 @@
-float64 speed                # Desired speed in m/s
----
-bool success
-string message
-float64 actual_speed         # Actual speed set

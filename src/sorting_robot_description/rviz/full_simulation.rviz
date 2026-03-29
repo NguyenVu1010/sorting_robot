@@ -51,54 +51,6 @@ Visualization Manager:
       Show Axes: true
       Show Names: true
       Update Interval: 0
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Conveyor Markers
-      Enabled: true
-      Value: true
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /sorting_robot_simulation/conveyor_markers
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Product Markers
-      Enabled: true
-      Value: true
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /sorting_robot_simulation/product_markers
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Scene Markers
-      Enabled: true
-      Value: true
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /sorting_robot_simulation/scene_markers
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Placed Objects
-      Enabled: true
-      Value: true
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /sorting_robot_control/placed_object_markers
-    - Class: rviz_default_plugins/InteractiveMarkers
-      Name: Interactive Markers
-      Enabled: true
-      Value: true
-      Show Axes: false
-      Show Descriptions: true
-      Show Visual Aids: false
-      Interactive Markers Namespace: /rviz_moveit_motion_planning_display/robot_interaction_interactive_marker_topic
     - Class: moveit_rviz_plugin/MotionPlanning
       Name: MotionPlanning
       Enabled: true
@@ -127,6 +79,13 @@ Visualization Manager:
         Show Robot Visual: true
         Links:
           All Links Enabled: true
+      Scene Objects:
+        All Links Enabled: true
+        Attached Body Color: 150; 50; 150
+        Scene Alpha: 0.9
+        Scene Color: 50; 230; 50
+        Voxel Coloring: Z-Axis
+        Voxel Rendering: Occupied Voxels
       Planned Path:
         Color Enabled: false
         Interrupt Display: false
@@ -140,16 +99,23 @@ Visualization Manager:
         Show Trail: false
         State Display Time: 0.05 s
         Trajectory Topic: /display_planned_path
-    - Class: rviz_default_plugins/MarkerArray
-      Name: Joint State Monitor
+    - Class: moveit_rviz_plugin/PlanningScene
+      Name: PlanningScene
       Enabled: true
       Value: true
-      Topic:
-        Depth: 5
-        Durability Policy: Volatile
-        History Policy: Keep Last
-        Reliability Policy: Reliable
-        Value: /joint_state_markers
+      Move Group Namespace: ""
+      Planning Scene Topic: /monitored_planning_scene
+      Robot Description: robot_description
+      Scene Alpha: 0.9
+      Scene Color: 50; 230; 50
+      Scene Robot:
+        Robot Alpha: 0.5
+        Show Robot Collision: false
+        Show Robot Visual: true
+        Links:
+          All Links Enabled: true
+      Voxel Coloring: Z-Axis
+      Voxel Rendering: Occupied Voxels
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
@@ -169,16 +135,16 @@ Visualization Manager:
     Current:
       Class: rviz_default_plugins/Orbit
       Name: Current View
-      Distance: 2.5
+      Distance: 1.5
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.06
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 0
+        X: 0.1
         Y: 0
-        Z: 0.5
+        Z: 0.2
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05
       Invert Z Axis: false

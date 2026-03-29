@@ -1,6 +1,0 @@
-string frame_id              # Frame name
-geometry_msgs/Pose pose      # Desired pose
-string parent_frame          # Parent frame (default: "world")
----
-bool success
-string message

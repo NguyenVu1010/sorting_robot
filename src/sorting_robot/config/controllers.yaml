@@ -8,9 +8,6 @@ controller_manager:
     joint_trajectory_controller:
       type: joint_trajectory_controller/JointTrajectoryController
 
-    velocity_controller:
-      type: velocity_controllers/JointGroupVelocityController
-
 joint_trajectory_controller:
   ros__parameters:
     joints:
@@ -26,11 +23,3 @@ joint_trajectory_controller:
     state_publish_rate: 50.0
     action_monitor_rate: 20.0
     allow_partial_joints_goal: false
-
-velocity_controller:
-  ros__parameters:
-    joints:
-      - joint_0
-      - joint_1
-      - joint_2
-      - joint_3

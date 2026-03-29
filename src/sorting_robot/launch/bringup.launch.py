@@ -1,21 +1,12 @@
-# Copyright 2024 TODO
+# Copyright 2024, All rights reserved.
 #
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# Licensed under the Apache License, Version 2.0
 
 """Consolidated launch file for the sorting robot system.
 
-Launches robot state publisher, ros2_control controllers, simulation
-lifecycle nodes, MoveIt move_group, control nodes, and RViz.
+Launches robot state publisher, ros2_control controllers, MoveIt
+move_group, the spawn objects node, the sorting controller node,
+and RViz.
 """
 
 import os
@@ -25,10 +16,7 @@ import yaml
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
-    EmitEvent,
-    IncludeLaunchDescription,
     LogInfo,
-    RegisterEventHandler,
     TimerAction,
 )
 from launch.conditions import IfCondition
@@ -39,11 +27,8 @@ from launch.substitutions import (
     LaunchConfiguration,
     PathJoinSubstitution,
 )
-from launch_ros.actions import LifecycleNode, Node
-from launch_ros.events.lifecycle import ChangeState
-from launch_ros.event_handlers import OnStateTransition
+from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-from lifecycle_msgs.msg import Transition
 from ament_index_python.packages import get_package_share_directory
 
 
@@ -64,10 +49,6 @@ def generate_launch_description() -> LaunchDescription:
     has_moveit = _is_package_available('moveit_ros_move_group')
 
     # ── Arguments ──────────────────────────────────────────────────────
-    auto_spawn_arg = DeclareLaunchArgument(
-        'auto_spawn', default_value='false',
-        description='Automatically spawn products on the conveyor',
-    )
     use_rviz_arg = DeclareLaunchArgument(
         'use_rviz', default_value='true', description='Launch RViz',
     )
@@ -90,15 +71,18 @@ def generate_launch_description() -> LaunchDescription:
         os.path.join(description_pkg, 'urdf', 'sorting_robot.urdf.xacro'),
     ])
 
-    actions = [auto_spawn_arg, use_rviz_arg, use_moveit_arg]
+    actions = [use_rviz_arg, use_moveit_arg]
 
     # ── 1. Robot State Publisher (t=0s) ────────────────────────────────
-    actions.append(IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                description_pkg, 'launch', 'robot_state_publisher.launch.py'
-            )
-        ),
+    actions.append(Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        parameters=[{
+            'robot_description': ParameterValue(
+                robot_description_content, value_type=str,
+            ),
+        }],
+        output='screen',
     ))
 
     # ── 2. ros2_control controllers (t=1s) ─────────────────────────────
@@ -141,141 +125,8 @@ def generate_launch_description() -> LaunchDescription:
         actions=[control_node, jsb_spawner, jtc_spawner],
     ))
 
-    # ── 3. Simulation lifecycle nodes (t=3s) ───────────────────────────
-    conveyor_node = LifecycleNode(
-        package='sorting_robot',
-        executable='conveyor_simulation_node',
-        name='conveyor_simulation_node',
-        namespace='',
-        parameters=[simulation_yaml],
-        output='screen',
-    )
-
-    product_node = LifecycleNode(
-        package='sorting_robot',
-        executable='product_manager_node',
-        name='product_manager_node',
-        namespace='',
-        parameters=[simulation_yaml],
-        output='screen',
-    )
-
-    scene_node = LifecycleNode(
-        package='sorting_robot',
-        executable='scene_builder_node',
-        name='scene_builder_node',
-        namespace='',
-        parameters=[simulation_yaml],
-        output='screen',
-    )
-
-    # Configure lifecycle nodes after a short delay within the sim group
-    configure_conveyor = TimerAction(
-        period=1.0,
-        actions=[
-            EmitEvent(
-                event=ChangeState(
-                    lifecycle_node_matcher=lambda node: node == conveyor_node,
-                    transition_id=Transition.TRANSITION_CONFIGURE,
-                ),
-            ),
-        ],
-    )
-
-    configure_product = TimerAction(
-        period=1.5,
-        actions=[
-            EmitEvent(
-                event=ChangeState(
-                    lifecycle_node_matcher=lambda node: node == product_node,
-                    transition_id=Transition.TRANSITION_CONFIGURE,
-                ),
-            ),
-        ],
-    )
-
-    configure_scene = TimerAction(
-        period=1.5,
-        actions=[
-            EmitEvent(
-                event=ChangeState(
-                    lifecycle_node_matcher=lambda node: node == scene_node,
-                    transition_id=Transition.TRANSITION_CONFIGURE,
-                ),
-            ),
-        ],
-    )
-
-    # Activate nodes after they reach 'inactive' state
-    activate_conveyor = RegisterEventHandler(
-        OnStateTransition(
-            target_lifecycle_node=conveyor_node,
-            goal_state='inactive',
-            entities=[
-                EmitEvent(
-                    event=ChangeState(
-                        lifecycle_node_matcher=(
-                            lambda node: node == conveyor_node
-                        ),
-                        transition_id=Transition.TRANSITION_ACTIVATE,
-                    ),
-                ),
-            ],
-        )
-    )
-
-    activate_product = RegisterEventHandler(
-        OnStateTransition(
-            target_lifecycle_node=product_node,
-            goal_state='inactive',
-            entities=[
-                EmitEvent(
-                    event=ChangeState(
-                        lifecycle_node_matcher=(
-                            lambda node: node == product_node
-                        ),
-                        transition_id=Transition.TRANSITION_ACTIVATE,
-                    ),
-                ),
-            ],
-        )
-    )
-
-    activate_scene = RegisterEventHandler(
-        OnStateTransition(
-            target_lifecycle_node=scene_node,
-            goal_state='inactive',
-            entities=[
-                EmitEvent(
-                    event=ChangeState(
-                        lifecycle_node_matcher=(
-                            lambda node: node == scene_node
-                        ),
-                        transition_id=Transition.TRANSITION_ACTIVATE,
-                    ),
-                ),
-            ],
-        )
-    )
-
-    actions.append(TimerAction(
-        period=3.0,
-        actions=[
-            conveyor_node,
-            product_node,
-            scene_node,
-            activate_conveyor,
-            activate_product,
-            activate_scene,
-            configure_conveyor,
-            configure_product,
-            configure_scene,
-        ],
-    ))
-
-    # ── 4. MoveIt move_group (t=5s) ───────────────────────────────────
+    # ── 3. MoveIt move_group (t=4s) ───────────────────────────────────
     if has_moveit:
-        # SRDF
         srdf_path = os.path.join(
             description_pkg, 'config', 'sorting_robot.srdf'
         )
@@ -389,7 +240,7 @@ def generate_launch_description() -> LaunchDescription:
         )
 
         actions.append(TimerAction(
-            period=5.0,
+            period=4.0,
             actions=[move_group_node],
         ))
     else:
@@ -397,66 +248,35 @@ def generate_launch_description() -> LaunchDescription:
             msg='MoveIt not installed - skipping move_group launch'
         ))
 
-    # ── 5. Control nodes (t=6s) ────────────────────────────────────────
-    velocity_kinematics_node = Node(
+    # ── 4. Spawn objects node (t=6s) ──────────────────────────────────
+    spawn_node = Node(
         package='sorting_robot',
-        executable='velocity_kinematics_node',
-        name='velocity_kinematics_node',
-        parameters=[control_yaml],
-        output='screen',
-    )
-
-    pick_place_executor = Node(
-        package='sorting_robot',
-        executable='pick_place_executor',
-        name='pick_place_executor',
-        parameters=[control_yaml],
-        output='screen',
-    )
-
-    sorting_logic_node = Node(
-        package='sorting_robot',
-        executable='sorting_logic_node',
-        name='sorting_logic_node',
-        parameters=[control_yaml],
-        output='screen',
-    )
-
-    attached_object_manager = Node(
-        package='sorting_robot',
-        executable='attached_object_manager',
-        name='attached_object_manager',
-        parameters=[control_yaml],
-        output='screen',
-    )
-
-    classify_product_node = Node(
-        package='sorting_robot',
-        executable='classify_product_node',
-        name='classify_product_node',
-        output='screen',
-    )
-
-    placed_objects_manager = Node(
-        package='sorting_robot',
-        executable='placed_objects_manager',
-        name='placed_objects_manager',
+        executable='spawn_objects_node',
+        name='spawn_objects_node',
+        parameters=[simulation_yaml],
         output='screen',
     )
 
     actions.append(TimerAction(
         period=6.0,
-        actions=[
-            velocity_kinematics_node,
-            pick_place_executor,
-            sorting_logic_node,
-            attached_object_manager,
-            classify_product_node,
-            placed_objects_manager,
-        ],
+        actions=[spawn_node],
     ))
 
-    # ── 6. RViz (t=7s) ────────────────────────────────────────────────
+    # ── 5. Sorting controller node (t=7s) ─────────────────────────────
+    controller_node = Node(
+        package='sorting_robot',
+        executable='sorting_controller_node',
+        name='sorting_controller_node',
+        parameters=[control_yaml],
+        output='screen',
+    )
+
+    actions.append(TimerAction(
+        period=7.0,
+        actions=[controller_node],
+    ))
+
+    # ── 6. RViz (t=8s) ────────────────────────────────────────────────
     rviz_params = [
         {'robot_description': ParameterValue(
             robot_description_content, value_type=str,
@@ -483,7 +303,7 @@ def generate_launch_description() -> LaunchDescription:
     )
 
     actions.append(TimerAction(
-        period=7.0,
+        period=8.0,
         actions=[rviz_node],
     ))
 

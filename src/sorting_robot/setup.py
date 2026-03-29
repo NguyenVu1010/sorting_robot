@@ -32,15 +32,8 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'conveyor_simulation_node = sorting_robot.simulation.conveyor_simulation_node:main',
-            'product_manager_node = sorting_robot.simulation.product_manager_node:main',
-            'scene_builder_node = sorting_robot.simulation.scene_builder_node:main',
-            'velocity_kinematics_node = sorting_robot.control.velocity_kinematics_node:main',
-            'pick_place_executor = sorting_robot.control.pick_place_executor:main',
-            'sorting_logic_node = sorting_robot.control.sorting_logic_node:main',
-            'attached_object_manager = sorting_robot.control.attached_object_manager:main',
-            'classify_product_node = sorting_robot.control.classify_product_node:main',
-            'placed_objects_manager = sorting_robot.control.placed_objects_manager:main',
+            'spawn_objects_node = sorting_robot.spawn_objects_node:main',
+            'sorting_controller_node = sorting_robot.sorting_controller_node:main',
         ],
     },
 )
